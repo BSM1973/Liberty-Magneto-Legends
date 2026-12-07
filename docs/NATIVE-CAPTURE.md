@@ -1,0 +1,2 @@
+# Native rack capture
+Generate real JUCE component snapshots at 1568×986, 1870×1176, 1280×800 and 960×600. Compare the 1870×1176 PNG against the original owner screenshot using `python Tests/compare_rack.py reference.png candidate.png` with Pillow installed. Original images are not published in the public repository. No numerical similarity claim until actual captures are retrieved and compared. The tool does not verify physical display or DAW interaction.

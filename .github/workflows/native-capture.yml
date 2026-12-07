@@ -1,0 +1,20 @@
+name: MAGNETO native rack capture
+on:
+  push:
+    branches: ['qa/v0.1.4.9.5-native-capture']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMAGNETO_QA_CAPTURE=ON
+      - run: cmake --build build --target magneto_capture --parallel 2
+      - run: ./build/magneto_capture "$PWD/captures"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: magneto-native-rack-captures
+          path: captures/*.png
+          if-no-files-found: error
