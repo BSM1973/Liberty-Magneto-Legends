@@ -41,17 +41,21 @@ inline void reelPlate(juce::Graphics&g,juce::Rectangle<float> r,transport::Frame
  for(auto c:{guide1,guide2}){g.setColour(metal.brighter(.6f));g.fillEllipse(juce::Rectangle<float>(6,6).withCentre(c));}
  auto head=juce::Rectangle<float>(inner.getWidth()*.25f,inner.getHeight()*.13f).withCentre({inner.getCentreX(),guide1.y-2});metallic(g,head,metal.darker(.6f));
  auto counter=juce::Rectangle<float>(inner.getWidth()*.15f,inner.getHeight()*.17f).withCentre({inner.getCentreX(),inner.getY()+inner.getHeight()*.26f});g.setColour(juce::Colour(0xff0b1115));g.fillRoundedRectangle(counter,2);g.setColour(juce::Colour(0xffe6ce9e));g.setFont(juce::jlimit(7.f,13.f,counter.getHeight()*.65f));g.drawText(juce::String::formatted("%03d",int(f.position*999)),counter.toNearestInt(),juce::Justification::centred);
- g.setFont(juce::jlimit(7.f,12.f,r.getHeight()*.07f));g.drawText("L I B E R T Y",r.withHeight(r.getHeight()*.12f).reduced(8,0).toNearestInt(),juce::Justification::centredLeft);
+ g.setFont(juce::jlimit(7.f,12.f,r.getHeight()*.07f));g.drawText("L I B E R T Y",r.withHeight(r.getHeight()*.12f).reduced(8,0).toNearestInt(),juce::Justification::centredLeft);g.drawText(juce::String::formatted("ML / %02d",variant+1),r.withHeight(r.getHeight()*.12f).reduced(8,0).toNearestInt(),juce::Justification::centredRight);
 }
 inline void faceplate(juce::Graphics&g,juce::Rectangle<float>r,transport::Frame f,int id){
  using rack::Kind;auto p=rack::profile(id);
- if(p.kind==Kind::reel||p.kind==Kind::wire||p.kind==Kind::film){reelPlate(g,r,f,id);return;}
+ if(p.kind==Kind::reel){reelPlate(g,r,f,id);return;}
  auto metal=juce::Colour(p.metal);metallic(g,r,metal.darker(.3f));
  auto q=r.reduced(r.getWidth()*.045f,r.getHeight()*.13f);
  g.setColour(juce::Colour(0xff11191e));g.fillRoundedRectangle(q,5);g.setColour(metal);g.drawRoundedRectangle(q,5,1.3f);
  float rad=juce::jmin(q.getHeight()*.33f,q.getWidth()*.12f);
  auto c1=juce::Point<float>(q.getX()+q.getWidth()*.28f,q.getCentreY()),c2=juce::Point<float>(q.getX()+q.getWidth()*.72f,q.getCentreY());
- if(p.kind==Kind::cassette){
+ if(p.kind==Kind::wire||p.kind==Kind::film){
+   const bool film=p.kind==Kind::film;float rr=rad*1.1f;
+   wheel(g,c1,rr,rr*float(f.supply/.133),float(f.a),metal,film?5:3);wheel(g,c2,rr,rr*float(f.takeup/.133),float(f.b),metal,film?5:3);
+   auto left=juce::Point<float>(c1.x,c1.y+rr*.65f),right=juce::Point<float>(c2.x,c2.y+rr*.65f);juce::Path band;band.startNewSubPath(left);band.lineTo(left.x,q.getBottom()-5);band.lineTo(right.x,q.getBottom()-5);band.lineTo(right);g.setColour(film?juce::Colour(0xff9f724b):juce::Colour(0xffb5c2c7));g.strokePath(band,juce::PathStrokeType(film?4.f:1.f));
+ }else if(p.kind==Kind::cassette){
    auto shell=q.reduced(q.getWidth()*.15f,q.getHeight()*.1f);g.setColour(juce::Colour(0xff333d40));g.fillRoundedRectangle(shell,7);g.setColour(metal.brighter(.7f));g.drawRoundedRectangle(shell,7,1);
    wheel(g,c1,rad,rad*.75f,float(f.a),metal,6);wheel(g,c2,rad,rad*.55f,float(f.b),metal,6);
    juce::Path tape;tape.startNewSubPath(c1.x,c1.y+rad*.7f);tape.lineTo(c1.x,q.getBottom()-5);tape.lineTo(c2.x,q.getBottom()-5);tape.lineTo(c2.x,c2.y+rad*.5f);g.setColour(juce::Colour(0xffa77e55));g.strokePath(tape,juce::PathStrokeType(1.7f));
@@ -64,7 +68,7 @@ inline void faceplate(juce::Graphics&g,juce::Rectangle<float>r,transport::Frame 
    wheel(g,c,rr,rr*.84f,float(f.a),metal,5);
    g.setColour(metal.brighter(.5f));g.fillEllipse(juce::Rectangle<float>(rad*.7f,rad*.7f).withCentre(c2));
  }
- g.setColour(juce::Colour(0xffe6ce9e));g.setFont(juce::jlimit(7.f,12.f,r.getHeight()*.08f));g.drawText(p.kind==Kind::cassette?"CASSETTE":p.kind==Kind::loop?"TAPE LOOP":p.kind==Kind::drum?"MAGNETIC DRUM":"MAGNETIC DISC",r.withHeight(r.getHeight()*.13f).reduced(8,0).toNearestInt(),juce::Justification::centredLeft);
+ g.setColour(juce::Colour(0xffe6ce9e));g.setFont(juce::jlimit(7.f,12.f,r.getHeight()*.08f));g.drawText(p.kind==Kind::cassette?"CASSETTE":p.kind==Kind::loop?"TAPE LOOP":p.kind==Kind::drum?"MAGNETIC DRUM":p.kind==Kind::film?"MAGNETIC FILM":p.kind==Kind::wire?"WIRE RECORDER":"MAGNETIC DISC",r.withHeight(r.getHeight()*.13f).reduced(8,0).toNearestInt(),juce::Justification::centredLeft);
 }
 class AnalogLook final:public juce::LookAndFeel_V4{
 public:void drawRotarySlider(juce::Graphics&g,int x,int y,int w,int h,float p,float start,float end,juce::Slider&) override{
