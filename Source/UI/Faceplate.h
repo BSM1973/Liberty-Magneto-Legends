@@ -50,7 +50,7 @@ inline void faceplate(juce::Graphics&g,juce::Rectangle<float>r,transport::Frame 
  using rack::Kind;auto p=rack::profile(id);
  if(p.kind==Kind::reel){reelPlate(g,r,f,id);return;}
  auto metal=juce::Colour(p.metal);metallic(g,r,metal.darker(.3f));
- auto q=r.reduced(r.getWidth()*.045f,r.getHeight()*.13f);
+ auto q=r.reduced(r.getWidth()*.045f,r.getHeight()*.13f);for(float x:{r.getX()+5,r.getRight()-5})for(float y:{r.getY()+5,r.getBottom()-5})screw(g,{x,y},5,metal);
  g.setColour(juce::Colour(0xff11191e));g.fillRoundedRectangle(q,5);g.setColour(metal);g.drawRoundedRectangle(q,5,1.3f);
  float rad=juce::jmin(q.getHeight()*.33f,q.getWidth()*.12f);
  auto c1=juce::Point<float>(q.getX()+q.getWidth()*.28f,q.getCentreY()),c2=juce::Point<float>(q.getX()+q.getWidth()*.72f,q.getCentreY());
@@ -60,18 +60,18 @@ inline void faceplate(juce::Graphics&g,juce::Rectangle<float>r,transport::Frame 
  juce::Path band;band.startNewSubPath(c1.x,c1.y+rr*.65f);band.lineTo(c1.x,q.getBottom()-5);band.lineTo(c2.x,q.getBottom()-5);band.lineTo(c2.x,c2.y+rr*.65f);g.setColour(film?juce::Colour(0xff9f724b):juce::Colour(0xffb5c2c7));g.strokePath(band,juce::PathStrokeType(film?4.f:1.f));
  }else if(p.kind==Kind::cassette){
    auto shell=q.reduced(q.getWidth()*.15f,q.getHeight()*.1f);g.setColour(juce::Colour(0xff333d40));g.fillRoundedRectangle(shell,7);g.setColour(metal.brighter(.7f));g.drawRoundedRectangle(shell,7,1);
-   wheel(g,c1,rad,rad*.75f,float(f.a),metal,6);wheel(g,c2,rad,rad*.55f,float(f.b),metal,6);
+   wheel(g,c1,rad,rad*.88f*float(f.supply/.133),float(f.a),metal,6);wheel(g,c2,rad,rad*.88f*float(f.takeup/.133),float(f.b),metal,6);g.setColour(metal.brighter(.6f));g.drawRoundedRectangle(shell.reduced(3),5,.8f);for(float x:{shell.getX()+6,shell.getRight()-6})for(float y:{shell.getY()+6,shell.getBottom()-6})screw(g,{x,y},4,metal);
    juce::Path tape;tape.startNewSubPath(c1.x,c1.y+rad*.7f);tape.lineTo(c1.x,q.getBottom()-5);tape.lineTo(c2.x,q.getBottom()-5);tape.lineTo(c2.x,c2.y+rad*.5f);g.setColour(juce::Colour(0xffa77e55));g.strokePath(tape,juce::PathStrokeType(1.7f));
  }else if(p.kind==Kind::loop){
    auto path=q.reduced(rad*.7f);g.setColour(juce::Colour(0xff916d4e));g.drawRoundedRectangle(path,rad,2);wheel(g,c1,rad,rad*.85f,float(f.a),metal,3);wheel(g,c2,rad*.45f,rad*.35f,float(f.b),metal,3);
    for(int i=0;i<3;i++){auto h=juce::Rectangle<float>(rad*.22f,rad*.38f).withCentre({q.getCentreX()+float(i-1)*rad*.52f,q.getBottom()-rad*.45f});metallic(g,h,metal);}
  }else{
    float rr=rad*1.25f;auto c=juce::Point<float>(q.getX()+q.getWidth()*.38f,q.getCentreY());
-   if(p.kind==Kind::drum){for(int i=3;i>0;i--){auto v=c+juce::Point<float>(0,float(i)*rr*.15f);g.setColour(metal.darker(.15f*float(i)));g.fillEllipse(juce::Rectangle<float>(rr*2,rr*2).withCentre(v));}}
+   if(p.kind==Kind::drum){for(int i=3;i>0;i--){auto v=c+juce::Point<float>(0,float(i)*rr*.15f);g.setColour(metal.darker(.15f*float(i)));g.fillEllipse(juce::Rectangle<float>(rr*2,rr*2).withCentre(v));g.setColour(metal.brighter(.25f));g.drawEllipse(juce::Rectangle<float>(rr*2,rr*2).withCentre(v),.8f);}}
    wheel(g,c,rr,rr*.84f,float(f.a),metal,5);
    g.setColour(metal.brighter(.5f));g.fillEllipse(juce::Rectangle<float>(rad*.7f,rad*.7f).withCentre(c2));
  }
- g.setColour(juce::Colour(0xffe6ce9e));g.setFont(juce::jlimit(7.f,12.f,r.getHeight()*.08f));g.drawText(p.kind==Kind::cassette?"CASSETTE":p.kind==Kind::loop?"TAPE LOOP":p.kind==Kind::drum?"MAGNETIC DRUM":p.kind==Kind::film?"MAGNETIC FILM":p.kind==Kind::wire?"WIRE RECORDER":"MAGNETIC DISC",r.withHeight(r.getHeight()*.13f).reduced(8,0).toNearestInt(),juce::Justification::centredLeft);
+ g.setColour(juce::Colour(0xffe6ce9e));g.setFont(juce::jlimit(7.f,12.f,r.getHeight()*.08f));g.drawText(p.kind==Kind::cassette?"CASSETTE":p.kind==Kind::loop?"TAPE LOOP":p.kind==Kind::drum?"MAGNETIC DRUM":p.kind==Kind::film?"MAGNETIC FILM":p.kind==Kind::wire?"WIRE RECORDER":"MAGNETIC DISC",r.withHeight(r.getHeight()*.13f).reduced(8,0).toNearestInt(),juce::Justification::centredLeft);g.drawText(juce::String::formatted("ML / %02d",id+1),r.withHeight(r.getHeight()*.13f).reduced(8,0).toNearestInt(),juce::Justification::centredRight);
 }
 class AnalogLook final:public juce::LookAndFeel_V4{
 public:
