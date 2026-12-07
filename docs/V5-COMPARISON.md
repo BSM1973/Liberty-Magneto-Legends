@@ -1,0 +1,1 @@
+V5 native rack RGB mean absolute error 29.33374758994507 / 255 (reference 1870x1176; artifact 16092140070). V4 29.448927298192004; V1 33.963865546218486. Compact screenshot 960x600 shows truncated numeric values and transport glyphs with encoding defects. Not approved. Original owner reference images not published.

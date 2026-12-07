@@ -1,0 +1,2 @@
+# V5 visual refinement
+Reference-driven procedural details: cassette window and spindle geometry, echo center block, guide rollers, drum spindle and badge, reel proportions and nominal speed marking. Nominal speed printed on artwork is a reference model characteristic, not live transport speed. Inspect V5 images and all 80 contact sheets before approval. No claim of historical accuracy or pixel identity.
