@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "UI/Geometry.h"
 namespace {
 const auto gold=juce::Colour(0xffc9a45c);
 const auto ivory=juce::Colour(0xfff4ead6);
@@ -31,9 +32,11 @@ MagnetoEditor::MagnetoEditor(MagnetoProcessor& p) : AudioProcessorEditor(p) {
 }
 void MagnetoEditor::paint(juce::Graphics& g) {
     g.fillAll(juce::Colour(0xff080f1d));
-    auto bounds=getLocalBounds().reduced(12);
-    auto header=bounds.removeFromTop(88);
-    auto footer=bounds.removeFromBottom(108);
+    auto ref=magneto::ui::layout(getWidth(),getHeight());
+    auto rect=[](magneto::ui::Rect q){return juce::Rectangle<int>(q.x,q.y,q.w,q.h);};
+    auto header=rect(ref[0]);
+    auto footer=rect(ref[4]);
+    auto bounds=rect(ref[3]);
     g.setGradientFill(juce::ColourGradient(navy,0.f,0.f,juce::Colour(0xff080f1d),float(getWidth()),float(getHeight()),false));
     g.fillRoundedRectangle(header.toFloat(),4.f);
     g.fillRoundedRectangle(footer.toFloat(),4.f);
@@ -56,7 +59,8 @@ void MagnetoEditor::paint(juce::Graphics& g) {
     g.drawText("MASTER",footer.reduced(18).removeFromLeft(160),juce::Justification::centredLeft);
 }
 void MagnetoEditor::resized() {
-    auto footer=getLocalBounds().reduced(12).removeFromBottom(108).reduced(12);
+    auto q=magneto::ui::layout(getWidth(),getHeight())[4];
+    auto footer=juce::Rectangle<int>(q.x,q.y,q.w,q.h).reduced(8);
     footer.removeFromLeft(180);
     const int w=footer.getWidth()/3;
     auto layoutControl=[&](juce::Slider& s,juce::Label& l) {
