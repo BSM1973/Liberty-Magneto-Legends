@@ -30,7 +30,7 @@ inline juce::Point<float> tangentDown(juce::Point<float> c,float r,juce::Point<f
 inline void reelPlate(juce::Graphics&g,juce::Rectangle<float> r,transport::Frame f,int variant){
  if(r.getWidth()<20||r.getHeight()<20)return;auto style=rack::profile(variant);auto metal=juce::Colour(style.metal);metallic(g,r,metal.darker(.3f));
  float sd=juce::jlimit(3.f,7.f,r.getHeight()*.04f);for(float x:{r.getX()+sd,r.getRight()-sd})for(float y:{r.getY()+sd,r.getBottom()-sd})screw(g,{x,y},sd,metal);
- auto inner=r.reduced(r.getWidth()*.045f,r.getHeight()*.13f);g.setColour(juce::Colour(0xff10191f));g.fillRoundedRectangle(inner,5);g.setColour(metal);g.drawRoundedRectangle(inner,5,1.3f);
+ auto inner=r.reduced(r.getWidth()*.045f,r.getHeight()*.13f);g.setColour(juce::Colour(0xff10191f));g.fillRoundedRectangle(inner,5);g.setColour(metal);g.drawRoundedRectangle(inner,5,1.3f);{juce::Graphics::ScopedSaveState clip(g);g.reduceClipRegion(inner.toNearestInt().reduced(4));g.setColour(juce::Colours::white.withAlpha(.045f));for(int y=int(inner.getY())+4;y<int(inner.getBottom());y+=3)g.drawHorizontalLine(y,inner.getX(),inner.getRight());}
  float radius=juce::jmin(inner.getHeight()*.43f,inner.getWidth()*.19f);auto c1=juce::Point<float>(inner.getX()+inner.getWidth()*.26f,inner.getY()+inner.getHeight()*.44f),c2=juce::Point<float>(inner.getX()+inner.getWidth()*.74f,c1.y);
  float r1=radius*.87f*float(f.supply/.133),r2=radius*.87f*float(f.takeup/.133);
  auto guide1=juce::Point<float>(inner.getX()+inner.getWidth()*.34f,inner.getBottom()-5),guide2=juce::Point<float>(inner.getX()+inner.getWidth()*.66f,guide1.y);
@@ -67,8 +67,15 @@ inline void faceplate(juce::Graphics&g,juce::Rectangle<float>r,transport::Frame 
  g.setColour(juce::Colour(0xffe6ce9e));g.setFont(juce::jlimit(7.f,12.f,r.getHeight()*.08f));g.drawText(p.kind==Kind::cassette?"CASSETTE":p.kind==Kind::loop?"TAPE LOOP":p.kind==Kind::drum?"MAGNETIC DRUM":"MAGNETIC DISC",r.withHeight(r.getHeight()*.13f).reduced(8,0).toNearestInt(),juce::Justification::centredLeft);
 }
 class AnalogLook final:public juce::LookAndFeel_V4{
-public:void drawRotarySlider(juce::Graphics&g,int x,int y,int w,int h,float p,float start,float end,juce::Slider&) override{
- float d=float(juce::jmin(w,h))-5;if(d<=0)return;auto r=juce::Rectangle<float>(d,d).withCentre({float(x)+float(w)*.5f,float(y)+float(h)*.5f});g.setColour(juce::Colour(0xff0b111a));g.fillEllipse(r);g.setColour(juce::Colour(0xffc9a45c));g.drawEllipse(r.reduced(1),1.2f);for(int i=0;i<=10;i++){float angle=start+(end-start)*float(i)/10.f-juce::MathConstants<float>::halfPi;g.setColour(juce::Colour(0xffc9a45c).withAlpha(i%5==0?.9f:.45f));g.drawLine(juce::Line<float>(polar(r.getCentre(),d*.43f,angle),polar(r.getCentre(),d*.49f,angle)),i%5==0?1.2f:.7f);}
+public:
+ AnalogLook(){setColour(juce::ComboBox::backgroundColourId,juce::Colour(0xff152131));setColour(juce::ComboBox::outlineColourId,juce::Colour(0xff8e744b));setColour(juce::ComboBox::textColourId,juce::Colour(0xfff4ead6));setColour(juce::TextButton::buttonColourId,juce::Colour(0xff192434));setColour(juce::TextButton::buttonOnColourId,juce::Colour(0xff685134));setColour(juce::TextButton::textColourOffId,juce::Colour(0xfff4ead6));setColour(juce::TextButton::textColourOnId,juce::Colour(0xfff4ead6));}
+ juce::Font getComboBoxFont(juce::ComboBox& b) override {if(bool(b.getProperties()["rackTitle"]))return juce::Font(juce::FontOptions("Georgia",juce::jlimit(9.f,23.f,float(b.getHeight())*.76f),juce::Font::bold));return juce::LookAndFeel_V4::getComboBoxFont(b);}
+ void drawComboBox(juce::Graphics&g,int width,int height,bool down,int x,int y,int w,int h,juce::ComboBox& b) override {
+ if(bool(b.getProperties()["rackTitle"])){g.setColour(juce::Colour(0xffb6975c));if(down)g.fillRoundedRectangle(0.f,0.f,float(width),float(height),3.f);return;}
+ juce::LookAndFeel_V4::drawComboBox(g,width,height,down,x,y,w,h,b);
+ }
+ void drawRotarySlider(juce::Graphics&g,int x,int y,int w,int h,float p,float start,float end,juce::Slider&) override{
+ float d=float(juce::jmin(w,h))*.78f-3;if(d<=0)return;auto r=juce::Rectangle<float>(d,d).withCentre({float(x)+float(w)*.5f,float(y)+float(h)*.5f});g.setColour(juce::Colour(0xff0b111a));g.fillEllipse(r);g.setColour(juce::Colour(0xffc9a45c));g.drawEllipse(r.reduced(1),1.2f);for(int i=0;i<=10;i++){float angle=start+(end-start)*float(i)/10.f-juce::MathConstants<float>::halfPi;g.setColour(juce::Colour(0xffc9a45c).withAlpha(i%5==0?.9f:.45f));g.drawLine(juce::Line<float>(polar(r.getCentre(),d*.43f,angle),polar(r.getCentre(),d*.49f,angle)),i%5==0?1.2f:.7f);}
  auto q=r.reduced(d*.15f);g.setGradientFill(juce::ColourGradient(juce::Colour(0xff66717d),q.getX(),q.getY(),juce::Colour(0xff111a28),q.getRight(),q.getBottom(),false));g.fillEllipse(q);for(int i=0;i<32;i++){float a=float(i)*juce::MathConstants<float>::twoPi/32.f;g.setColour(juce::Colour(0xffc3c4c0).withAlpha(.16f));g.drawLine(juce::Line<float>(polar(r.getCentre(),d*.27f,a),polar(r.getCentre(),d*.34f,a)),.6f);}g.setColour(juce::Colour(0xff9c9587));g.drawEllipse(q.reduced(1),.7f);g.setColour(juce::Colour(0xffead5a9));float a=start+p*(end-start)-juce::MathConstants<float>::halfPi;g.drawLine(juce::Line<float>(polar(r.getCentre(),d*.20f,a),polar(r.getCentre(),d*.37f,a)),1.8f);
 }};
 }

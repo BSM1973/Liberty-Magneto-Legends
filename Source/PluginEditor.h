@@ -1,6 +1,7 @@
 #pragma once
 #include "PluginProcessor.h"
 #include <array>
+#include <vector>
 #include "UI/Faceplate.h"
 #include "Rack/VisualProfile.h"
 class MagnetoEditor final : public juce::AudioProcessorEditor, private juce::Timer {
@@ -41,6 +42,16 @@ private:
  void copySlot(int from,int to);
  void setSlotValue(int slot,const char* key,float value);
  juce::ComboBox preset;
+ juce::TextEditor presetSearch;
+ juce::TextButton searchPreset{"?"}, favourite{"*"}, undo{"<"}, redo{">"}, active{"ACTIF"};
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> activeLink;
+ std::array<bool,6> favourites{};
+ std::vector<juce::ValueTree> undoStates,redoStates;
+ void checkpoint();
+ void restoreHistory(bool forward);
+ void refreshPresetList();
+ void readFavourites();
+ void saveFavourites();
  juce::TextButton prevPreset{"<"},nextPreset{">"},savePreset{"Sauver"},ab{"A / B"},copyAB{"Copier"};
  juce::ValueTree snapshotA,snapshotB;
  bool bankB=false;
