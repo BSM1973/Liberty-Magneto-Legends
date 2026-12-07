@@ -22,11 +22,14 @@ public:
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*, int) override;
     juce::AudioProcessorValueTreeState parameters;
+    float meter(int channel, bool post) const noexcept { return (post ? outputMeter[channel] : inputMeter[channel]).load(std::memory_order_relaxed); }
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     std::atomic<float>* input = nullptr;
     std::atomic<float>* output = nullptr;
     std::atomic<float>* mix = nullptr;
-    juce::SmoothedValue<float> inputGain, outputGain, blend;
+    std::atomic<float> inputMeter[2]{}, outputMeter[2]{};
+    std::atomic<float>* width = nullptr;
+    juce::SmoothedValue<float> inputGain, outputGain, blend, stereoWidth;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MagnetoProcessor)
 };
