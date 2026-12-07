@@ -10,6 +10,8 @@ public:
  ~MagnetoEditor() override {stopTimer();setLookAndFeel(nullptr);}
  void paint(juce::Graphics&) override;
  void resized() override;
+ // Shared message-thread transport step used by the timer and native QA capture.
+ void advanceVisualTransport(double seconds);
 private:
  void timerCallback() override;
  MagnetoProcessor& processor;

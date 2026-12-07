@@ -1,7 +1,7 @@
 name: MAGNETO native rack capture
 on:
   push:
-    branches: ['qa/v0.1.4.10.3-reference-correction']
+    branches: ['qa/v0.1.4.10.5-eight-machine-motion']
   workflow_dispatch:
 permissions:
   contents: read

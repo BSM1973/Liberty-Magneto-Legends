@@ -1,0 +1,2 @@
+# Eight machine motion qualification
+Native capture verifies eight active slot faceplate regions change when host state is playing, then no longer change after stop and mechanical settling. It exercises the shared GUI transport step deterministically on the message thread; it is not a measured frame-rate or live DAW certification. The three images provide before/playing/stopped evidence. No approval until the actual run succeeds and images are inspected. This branch is experimental and depends on the unvalidated reference-correction branch.
