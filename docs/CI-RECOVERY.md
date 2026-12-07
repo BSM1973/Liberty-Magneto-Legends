@@ -1,0 +1,2 @@
+# CI recovery
+Runs 47900647114 and 47900655014 ended startup_failure with zero jobs. Retry API returned 403 cannot be retried. Other two v0.1.4.14 commits had no visible push runs. Exact cause unconfirmed. Lightweight probe starts a single Ubuntu runner without checkout, then runs C++ core regression and checks all 80 geometry profiles for uniqueness and horizontal reel clearance. Full builds excluded for this diagnostic branch only. Do not promote main or claim graphical approval until native CI and visual checks pass.

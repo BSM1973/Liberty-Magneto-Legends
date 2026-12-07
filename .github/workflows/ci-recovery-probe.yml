@@ -1,0 +1,20 @@
+name: MAGNETO CI recovery probe
+on:
+  push:
+    branches: ['qa/v0.1.4.15.1-ci-probe']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runner-probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Runner started"
+  core-artwork:
+    needs: runner-probe
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DMAGNETO_BUILD_PLUGIN=OFF -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build --output-on-failure --no-tests=error

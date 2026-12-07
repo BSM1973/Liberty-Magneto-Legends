@@ -1,7 +1,7 @@
 name: MAGNETO LEGENDS - Foundation CI
 on:
   push:
-    branches: ['main', 'qa/**', 'dev/**']
+    branches: ['main', 'qa/**', 'dev/**', '!qa/v0.1.4.15.1-ci-probe']
   pull_request:
   workflow_dispatch:
 permissions:
