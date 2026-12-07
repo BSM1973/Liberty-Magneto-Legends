@@ -1,0 +1,2 @@
+# Slot menus QA
+Reset modifies only input, drive, output and mix. Enable/disable changes the automatable active parameter. Duplicate copies all seven slot parameters; exchange swaps them. Writes notify the host; menu dismissal changes nothing. Popup callback uses a safe component pointer. Multi-parameter operations are not atomic and do not yet offer a grouped undo transaction. Native GUI and DAW automation tests remain required. No History or Tape Lab commands until their pages work.
