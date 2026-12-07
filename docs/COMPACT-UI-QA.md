@@ -1,0 +1,2 @@
+# Compact UI
+Replaced transport glyph strings with vector paths; compact value labels and buttons use smaller fitted text. Native component bounds QA checks 80 actual rack controls at four sizes (960×600 through 1870×1176), tests containment and overlap. It does not measure rendered text legibility; inspect new screenshots and test on physical 13-inch display. Existing command and animation tests remain.

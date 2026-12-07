@@ -89,6 +89,25 @@ inline void faceplate(juce::Graphics&g,juce::Rectangle<float>r,transport::Frame 
 class AnalogLook final:public juce::LookAndFeel_V4{
 public:
  AnalogLook(){setColour(juce::ComboBox::backgroundColourId,juce::Colour(0xff152131));setColour(juce::ComboBox::outlineColourId,juce::Colour(0xff8e744b));setColour(juce::ComboBox::textColourId,juce::Colour(0xfff4ead6));setColour(juce::TextButton::buttonColourId,juce::Colour(0xff192434));setColour(juce::TextButton::buttonOnColourId,juce::Colour(0xff685134));setColour(juce::TextButton::textColourOffId,juce::Colour(0xfff4ead6));setColour(juce::TextButton::textColourOnId,juce::Colour(0xfff4ead6));}
+ juce::Font getTextButtonFont(juce::TextButton& b,int height) override {
+   return juce::Font(juce::FontOptions(juce::jlimit(8.f,14.f,float(height)*.53f),juce::Font::plain));
+ }
+ juce::Label* createSliderTextBox(juce::Slider& s) override {
+   auto* l=juce::LookAndFeel_V4::createSliderTextBox(s);
+   l->setFont(juce::Font(juce::FontOptions(9.f)));
+   l->setMinimumHorizontalScale(.60f);l->setBorderSize(juce::BorderSize<int>(0));return l;
+ }
+ void drawButtonText(juce::Graphics&g,juce::TextButton&b,bool highlighted,bool down) override {
+   int icon=int(b.getProperties().getWithDefault("transportIcon",0));
+   if(!icon){g.setColour(b.findColour(b.getToggleState()?juce::TextButton::textColourOnId:juce::TextButton::textColourOffId).withMultipliedAlpha(b.isEnabled()?1.f:.45f));g.setFont(getTextButtonFont(b,b.getHeight()));g.drawFittedText(b.getButtonText(),b.getLocalBounds().reduced(3,1),juce::Justification::centred,1,.55f);return;}
+   auto r=b.getLocalBounds().toFloat();float d=juce::jmin(r.getWidth(),r.getHeight())*.40f;auto centre=r.getCentre();g.setColour(juce::Colour(0xffead9b5).withMultipliedAlpha(b.isEnabled()?1.f:.45f));
+   auto triangle=[&](float x,float direction){juce::Path p;p.startNewSubPath(x-direction*d*.36f,centre.y-d*.50f);p.lineTo(x+direction*d*.42f,centre.y);p.lineTo(x-direction*d*.36f,centre.y+d*.50f);p.closeSubPath();g.fillPath(p);};
+   if(icon==1||icon==5){float dir=icon==1?-1.f:1.f;triangle(centre.x-d*.37f,dir);triangle(centre.x+d*.37f,dir);}
+   else if(icon==2)g.fillRect(juce::Rectangle<float>(d*.85f,d*.85f).withCentre(centre));
+   else if(icon==3)triangle(centre.x,1.f);
+   else if(icon==4){for(float x:{-.26f,.26f})g.fillRect(juce::Rectangle<float>(d*.23f,d).withCentre({centre.x+x*d,centre.y}));}
+   else if(icon==6){g.drawLine(centre.x-d*.65f,centre.y,centre.x+d*.65f,centre.y,1.1f);triangle(centre.x-d*.40f,-1.f);triangle(centre.x+d*.40f,1.f);}
+ }
  juce::Font getComboBoxFont(juce::ComboBox& b) override {if(bool(b.getProperties()["rackTitle"]))return juce::Font(juce::FontOptions("Georgia",juce::jlimit(9.f,23.f,float(b.getHeight())*.76f),juce::Font::bold));return juce::LookAndFeel_V4::getComboBoxFont(b);}
  void drawComboBox(juce::Graphics&g,int width,int height,bool down,int x,int y,int w,int h,juce::ComboBox& b) override {
  if(bool(b.getProperties()["rackTitle"])){g.setColour(juce::Colour(0xffb6975c));if(down)g.fillRoundedRectangle(0.f,0.f,float(width),float(height),3.f);return;}

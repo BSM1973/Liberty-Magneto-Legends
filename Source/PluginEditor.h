@@ -38,7 +38,7 @@ private:
  };
  magneto::ui::AnalogLook analogLook;
  std::array<Card,8> cards;
- juce::TextButton play{"▶"},stop{"■"},pause{"Ⅱ"},rewind{"◀◀"},fast{"▶▶"};
+ juce::TextButton play{"Play"},stop{"Stop"},pause{"Pause"},rewind{"Rewind"},fast{"Forward"};
  magneto::transport::Mode transportMode=magneto::transport::Mode::stop;
  juce::TextButton hostSync{"HOST SYNC"};
  std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> syncLink;

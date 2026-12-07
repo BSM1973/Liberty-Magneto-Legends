@@ -6,7 +6,22 @@
 #include <iostream>
 #include <cmath>
 struct MagnetoNativeQA {
+ static int compact(MagnetoEditor& e){
+  for(auto size:{std::pair<int,int>{960,600},{1280,800},{1568,986},{1870,1176}}){
+   e.setSize(size.first,size.second);auto zones=magneto::ui::layout(size.first,size.second);
+   for(int i=0;i<8;i++){
+    auto q=magneto::ui::slot(zones[3],i);juce::Rectangle<int> bounds(q.x,q.y,q.w,q.h);auto& card=e.cards[size_t(i)];
+    std::array<juce::Component*,9> controls{&card.machine,&card.power,&card.speed,&card.edit,&card.replace,&card.menu,&card.controls[0],&card.controls[1],&card.controls[2]};
+    std::vector<juce::Component*> all(controls.begin(),controls.end());all.push_back(&card.controls[3]);
+    for(size_t j=0;j<all.size();j++){auto b=all[j]->getBounds();if(b.getWidth()<12||b.getHeight()<10||!bounds.contains(b))return 31;for(size_t k=0;k<j;k++)if(b.intersects(all[k]->getBounds()))return 32;}
+   }
+   for(auto* b:{&e.rewind,&e.stop,&e.play,&e.pause,&e.fast})if(int(b->getProperties().getWithDefault("transportIcon",0))==0)return 33;
+   std::cout<<"Native rack bounds "<<size.first<<"x"<<size.second<<" passed"<<std::endl;
+  }
+  return 0;
+ }
  static int run(MagnetoEditor& e,MagnetoProcessor& p){
+  if(int result=compact(e))return result;
   auto read=[&](int i,const char* key){return p.parameters.getRawParameterValue(MagnetoProcessor::slotId(i,key))->load();};
   auto near=[](float a,float b){return std::abs(a-b)<.11f;};
   auto saved=p.parameters.copyState();
