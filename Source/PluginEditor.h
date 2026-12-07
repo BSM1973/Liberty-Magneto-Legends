@@ -1,10 +1,12 @@
 #pragma once
 #include "PluginProcessor.h"
 #include <array>
+#include "UI/Faceplate.h"
+#include "Rack/VisualProfile.h"
 class MagnetoEditor final : public juce::AudioProcessorEditor, private juce::Timer {
 public:
  explicit MagnetoEditor(MagnetoProcessor&);
- ~MagnetoEditor() override {stopTimer();}
+ ~MagnetoEditor() override {stopTimer();setLookAndFeel(nullptr);}
  void paint(juce::Graphics&) override;
  void resized() override;
 private:
@@ -16,6 +18,21 @@ private:
  using Attachment=juce::AudioProcessorValueTreeState::SliderAttachment;
  std::array<std::unique_ptr<Attachment>,4> attachments;
  std::array<float,4> vu{};
+ struct Card {
+  juce::ComboBox machine,speed;
+  juce::TextButton power;
+  std::array<juce::Slider,4> controls;
+  std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> powerLink;
+  std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> modelLink,speedLink;
+  std::array<std::unique_ptr<Attachment>,4> links;
+  magneto::transport::Reels reels;
+ };
+ magneto::ui::AnalogLook analogLook;
+ std::array<Card,8> cards;
+ juce::TextButton play{"▶"},stop{"■"},pause{"Ⅱ"},rewind{"◀◀"},fast{"▶▶"};
+ magneto::transport::Mode transportMode=magneto::transport::Mode::stop;
+ double lastTick=0;
+ void showRack();
  int page=0;
  JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MagnetoEditor)
 };

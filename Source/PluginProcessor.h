@@ -1,5 +1,6 @@
 #pragma once
 #include <JuceHeader.h>
+#include <array>
 class MagnetoProcessor final : public juce::AudioProcessor {
 public:
     MagnetoProcessor();
@@ -22,6 +23,8 @@ public:
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*, int) override;
     juce::AudioProcessorValueTreeState parameters;
+    float slotMeter(int slot,bool post) const noexcept {return slotLevels[slot][post?1:0].load(std::memory_order_relaxed);}
+    static juce::String slotId(int slot,const char* key){return "slot"+juce::String(slot+1)+"_"+key;}
     float meter(int channel, bool post) const noexcept { return (post ? outputMeter[channel] : inputMeter[channel]).load(std::memory_order_relaxed); }
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
@@ -30,6 +33,10 @@ private:
     std::atomic<float>* mix = nullptr;
     std::atomic<float> inputMeter[2]{}, outputMeter[2]{};
     std::atomic<float>* width = nullptr;
+    struct SlotDSP {std::atomic<float>* in=nullptr,* drive=nullptr,* out=nullptr,* wet=nullptr,* enabled=nullptr,* model=nullptr;juce::SmoothedValue<float> a,b,c,d,e;};
+    std::array<SlotDSP,8> slotDSP;
+    std::atomic<float> slotLevels[8][2]{};
+
     juce::SmoothedValue<float> inputGain, outputGain, blend, stereoWidth;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MagnetoProcessor)
 };

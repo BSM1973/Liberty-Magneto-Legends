@@ -1,0 +1,97 @@
+#pragma once
+#include <array>
+#include <string_view>
+#include <utility>
+namespace magneto::rack {
+inline constexpr std::array<std::string_view,80> names{{
+"Swiss Studio 800",
+"Swiss Studio 827",
+"Swiss Studio 80",
+"American Studio 1200",
+"American Studio 1100",
+"Tokyo Studio 90",
+"American Console 24",
+"Minnesota Studio 79",
+"Swiss Master 820",
+"American Master 102",
+"Swiss Master 810",
+"Swiss Master 807",
+"Tokyo Master 12",
+"Swiss Master 80",
+"German Master 15",
+"American Master 440",
+"American Valve 350",
+"American Valve 351",
+"American Classic 300",
+"American Vintage 400",
+"German Valve M5",
+"Swiss Valve 37",
+"Swiss Valve C37",
+"British Valve Studio",
+"Swiss Home 77",
+"Swiss Home 177",
+"Swiss Broadcast 99",
+"Tokyo Project 38",
+"Tokyo Studio 388",
+"Tokyo Project 5050",
+"Tokyo Project 80",
+"Tokyo Project 16",
+"Japanese Crystal 747",
+"Japanese Crystal 635",
+"Japanese Crystal 4000",
+"Japanese Reference 1500",
+"Japanese Reference 1700",
+"Japanese Classic 909",
+"Japanese Classic 707",
+"Japanese Fidelity 755",
+"Swiss Cinema IV",
+"Swiss Cinema III",
+"Swiss Report",
+"German Report 4000",
+"German Broadcast M10",
+"American Broadcast 280",
+"American Broadcast 440",
+"Japanese Field 1100",
+"Japanese Cassette Dragon",
+"Japanese Cassette 1000",
+"Japanese Cassette Reference",
+"Dutch Compact Cassette",
+"Tokyo Four Track 144",
+"Tokyo Four Track 244",
+"Tokyo Four Track 424",
+"Tokyo Cassette Studio",
+"Japanese Space 201",
+"Japanese Space 301",
+"Japanese Space 501",
+"American Echo 3",
+"American Valve Echo 2",
+"British Copy Echo",
+"Japanese Echo 101",
+"German Echo Studio",
+"German Magnetophon 1935",
+"Historical High-Frequency Bias",
+"American Wire Recorder",
+"Italian Magnetic Drum",
+"British Magnetic Disc",
+"Cinema Magnetic Film",
+"Continuous Cartridge",
+"Broadcast Cart Machine",
+"Destroyed Tape",
+"Ghost Tape",
+"Underwater Tape",
+"Broken Cassette",
+"Extreme Wow Machine",
+"Vintage Tape Loop Laboratory",
+"Magnetic Freeze",
+"Infinite Tape Universe"
+}};
+struct Slot{int id=-1;bool active=false;float input=0,drive=3,output=0,mix=100;};
+class Rack{std::array<Slot,8> slots{};static bool valid(int i){return i>=0&&i<8;}public:
+const auto& all()const{return slots;}
+bool load(int i,int id){if(!valid(i)||id<0||id>=80)return false;slots[i]=Slot{id,true,0,3,0,100};return true;}
+bool clear(int i){if(!valid(i))return false;slots[i]=Slot{};return true;}
+bool duplicate(int a,int b){if(!valid(a)||!valid(b)||slots[a].id<0)return false;slots[b]=slots[a];return true;}
+bool swap(int a,int b){if(!valid(a)||!valid(b))return false;std::swap(slots[a],slots[b]);return true;}
+bool activate(int i,bool on){if(!valid(i)||slots[i].id<0)return false;slots[i].active=on;return true;}
+};
+}

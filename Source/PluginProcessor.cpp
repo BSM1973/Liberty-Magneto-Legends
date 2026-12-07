@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "GainMath.h"
+#include "Rack/Stage.h"
 MagnetoProcessor::MagnetoProcessor()
     : AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true).withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       parameters(*this, nullptr, "MAGNETO_STATE", layout()) {
@@ -8,6 +9,7 @@ MagnetoProcessor::MagnetoProcessor()
     output = parameters.getRawParameterValue("output");
     mix = parameters.getRawParameterValue("mix");
     width = parameters.getRawParameterValue("width");
+    for(int i=0;i<8;i++){auto& s=slotDSP[size_t(i)];s.in=parameters.getRawParameterValue(slotId(i,"input"));s.drive=parameters.getRawParameterValue(slotId(i,"drive"));s.out=parameters.getRawParameterValue(slotId(i,"output"));s.wet=parameters.getRawParameterValue(slotId(i,"mix"));s.enabled=parameters.getRawParameterValue(slotId(i,"active"));s.model=parameters.getRawParameterValue(slotId(i,"model"));}
 }
 juce::AudioProcessorValueTreeState::ParameterLayout MagnetoProcessor::layout() {
     juce::AudioProcessorValueTreeState::ParameterLayout p;
@@ -15,6 +17,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout MagnetoProcessor::layout() {
     p.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"output",1}, "Output", juce::NormalisableRange<float>{-24.f,24.f,0.1f},0.f));
     p.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"mix",1}, "Mix", juce::NormalisableRange<float>{0.f,100.f,0.1f},100.f));
     p.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"width",1}, "Width", juce::NormalisableRange<float>{0.f,200.f,0.1f},100.f));
+    const int defaults[]={0,9,21,28,36,48,56,67};
+    for(int i=0;i<8;i++){
+      auto add=[&](const char* key,float lo,float hi,float def){auto id=slotId(i,key);p.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{id,1},id,juce::NormalisableRange<float>{lo,hi,.1f},def));};
+      add("input",-24,24,0);add("drive",0,24,0);add("output",-24,24,0);add("mix",0,100,100);
+      p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{slotId(i,"active"),1},slotId(i,"active"),i==0));
+      p.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{slotId(i,"model"),1},slotId(i,"model"),0,79,defaults[i]));
+      p.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{slotId(i,"speed"),1},slotId(i,"speed"),0,6,4));
+    }
     return p;
 }
 bool MagnetoProcessor::isBusesLayoutSupported(const BusesLayout& b) const {
@@ -27,6 +37,7 @@ void MagnetoProcessor::prepareToPlay(double rate, int) {
     outputGain.setCurrentAndTargetValue(magneto::dbToLinear(output->load()));
     blend.setCurrentAndTargetValue(mix->load()*0.01f); stereoWidth.setCurrentAndTargetValue(width->load()*.01f);
     for(int c=0;c<2;++c){inputMeter[c].store(0);outputMeter[c].store(0);}
+    for(int i=0;i<8;i++){auto&s=slotDSP[size_t(i)];for(auto* p:{&s.a,&s.b,&s.c,&s.d,&s.e})p->reset(rate,.02);s.a.setCurrentAndTargetValue(magneto::dbToLinear(s.in->load()));s.b.setCurrentAndTargetValue(s.drive->load());s.c.setCurrentAndTargetValue(magneto::dbToLinear(s.out->load()));s.d.setCurrentAndTargetValue(s.wet->load()*.01f);s.e.setCurrentAndTargetValue(s.enabled->load());slotLevels[i][0].store(0);slotLevels[i][1].store(0);}
 }
 void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
     juce::ScopedNoDenormals noDenormals;
@@ -37,19 +48,29 @@ void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
     const int channels = juce::jmin(buffer.getNumChannels(), getTotalNumInputChannels());
     double sumIn[2]{}, sumOut[2]{};
     stereoWidth.setTargetValue(width->load()*.01f);
+    double slotSum[8][2]{};
+    for(auto&s:slotDSP){s.a.setTargetValue(magneto::dbToLinear(s.in->load()));s.b.setTargetValue(s.drive->load());s.c.setTargetValue(magneto::dbToLinear(s.out->load()));s.d.setTargetValue(s.wet->load()*.01f);s.e.setTargetValue(s.enabled->load());}
     auto data = buffer.getArrayOfWritePointers();
     for (int i=0; i<buffer.getNumSamples(); ++i) {
         const float in = inputGain.getNextValue(), out = outputGain.getNextValue(), m = blend.getNextValue();
+        float drySample[2]{};
         for (int c=0; c<channels; ++c) {
-            const float dry=data[c][i];
+            const float dry=data[c][i];drySample[c]=dry;
             sumIn[c]+=double(dry)*dry;
-            data[c][i]=magneto::mix(dry,dry*in,m)*out;
+            data[c][i]=dry*in;
         }
+        for(int j=0;j<8;j++){auto&s=slotDSP[size_t(j)];float a=s.a.getNextValue(),b=s.b.getNextValue(),c=s.c.getNextValue(),d=s.d.getNextValue(),e=s.e.getNextValue();
+          for(int ch=0;ch<channels;ch++){float x=data[ch][i];slotSum[j][0]+=double(x)*x;float y=magneto::rack::processStage(x,a,b,c,d,e);data[ch][i]=y;slotSum[j][1]+=double(y)*y;}
+        }
+        // Global mix references the input signal before the rack.
+        // Input gain is part of the processed path.
+        for(int ch=0;ch<channels;ch++)data[ch][i]=magneto::mix(drySample[ch],data[ch][i],m)*out;
         const float w=stereoWidth.getNextValue();
         if(channels==2){float mid=(data[0][i]+data[1][i])*.5f, side=(data[0][i]-data[1][i])*.5f*w;data[0][i]=mid+side;data[1][i]=mid-side;}
         for(int c=0;c<channels;++c)sumOut[c]+=double(data[c][i])*data[c][i];
     }
     const int n=juce::jmax(1,buffer.getNumSamples());
+    for(int j=0;j<8;j++)for(int k=0;k<2;k++)slotLevels[j][k].store(float(std::sqrt(slotSum[j][k]/(double(n)*juce::jmax(1,channels)))),std::memory_order_relaxed);
     for(int c=0;c<2;++c){inputMeter[c].store(float(std::sqrt(sumIn[c]/n)),std::memory_order_relaxed);outputMeter[c].store(float(std::sqrt(sumOut[c]/n)),std::memory_order_relaxed);}
 }
 void MagnetoProcessor::getStateInformation(juce::MemoryBlock& dest) {

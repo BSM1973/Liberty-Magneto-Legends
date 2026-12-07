@@ -22,24 +22,48 @@ void vuMeter(juce::Graphics&g,juce::Rectangle<float> r,float val){
 }
 }
 MagnetoEditor::MagnetoEditor(MagnetoProcessor&p):AudioProcessorEditor(p),processor(p){
+ setLookAndFeel(&analogLook);
  setResizable(true,true);setResizeLimits(960,600,1920,1200);
  const char* ids[]={"input","mix","width","output"};const char* captions[]={"Entrée","Mixage","Largeur","Sortie"};
- for(int i=0;i<10;i++){auto& b=tabs[size_t(i)];b.setButtonText(juce::String::formatted("%02d  ",i+1)+juce::String::fromUTF8(names[i]));b.setColour(juce::TextButton::buttonColourId,navy);b.setColour(juce::TextButton::buttonOnColourId,juce::Colour(0xff685134));b.setColour(juce::TextButton::textColourOffId,ivory);b.setColour(juce::TextButton::textColourOnId,ivory);b.setClickingTogglesState(false);b.onClick=[this,i]{page=i;for(int j=0;j<10;j++)tabs[size_t(j)].setToggleState(j==i,juce::dontSendNotification);repaint();};addAndMakeVisible(b);}
+ for(int i=0;i<10;i++){auto& b=tabs[size_t(i)];b.setButtonText(juce::String::formatted("%02d  ",i+1)+juce::String::fromUTF8(names[i]));b.setColour(juce::TextButton::buttonColourId,navy);b.setColour(juce::TextButton::buttonOnColourId,juce::Colour(0xff685134));b.setColour(juce::TextButton::textColourOffId,ivory);b.setColour(juce::TextButton::textColourOnId,ivory);b.setClickingTogglesState(false);b.onClick=[this,i]{page=i;for(int j=0;j<10;j++)tabs[size_t(j)].setToggleState(j==i,juce::dontSendNotification);showRack();repaint();};addAndMakeVisible(b);}
  tabs[0].setToggleState(true,juce::dontSendNotification);
  for(int i=0;i<4;i++){auto& k=knobs[size_t(i)];k.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);k.setTextBoxStyle(juce::Slider::TextBoxBelow,false,66,15);k.setColour(juce::Slider::rotarySliderFillColourId,gold);k.setColour(juce::Slider::textBoxTextColourId,ivory);k.setColour(juce::Slider::textBoxOutlineColourId,juce::Colours::transparentBlack);k.setTextValueSuffix(i==0||i==3?" dB":" %");addAndMakeVisible(k);auto& l=labels[size_t(i)];l.setText(juce::String::fromUTF8(captions[i]),juce::dontSendNotification);l.setJustificationType(juce::Justification::centred);l.setColour(juce::Label::textColourId,ivory);addAndMakeVisible(l);attachments[size_t(i)]=std::make_unique<Attachment>(p.parameters,ids[i],k);}
- setSize(1568,986);startTimerHz(30);
+ const char* keys[]={"input","drive","output","mix"};
+ for(int i=0;i<8;i++){auto& c=cards[size_t(i)];for(int j=0;j<80;j++)c.machine.addItem(juce::String(magneto::rack::names[size_t(j)].data()),j+1);
+ c.modelLink=std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(p.parameters,MagnetoProcessor::slotId(i,"model"),c.machine);
+ const char* speeds[]={"0.9375 IPS","1.875 IPS","3.75 IPS","7.5 IPS","15 IPS","30 IPS","60 IPS"};
+ for(int j=0;j<7;j++)c.speed.addItem(speeds[j],j+1);
+ c.speedLink=std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(p.parameters,MagnetoProcessor::slotId(i,"speed"),c.speed);
+ c.power.setButtonText("MARCHE");c.power.setClickingTogglesState(true);c.powerLink=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.parameters,MagnetoProcessor::slotId(i,"active"),c.power);
+ addAndMakeVisible(c.machine);addAndMakeVisible(c.speed);addAndMakeVisible(c.power);
+ for(int j=0;j<4;j++){auto& k=c.controls[size_t(j)];k.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);k.setTextBoxStyle(juce::Slider::TextBoxBelow,false,45,13);k.setTextValueSuffix(j==3?"%":"dB");k.setColour(juce::Slider::textBoxTextColourId,ivory);k.setColour(juce::Slider::textBoxOutlineColourId,juce::Colours::transparentBlack);c.links[size_t(j)]=std::make_unique<Attachment>(p.parameters,MagnetoProcessor::slotId(i,keys[j]),k);addAndMakeVisible(k);}
+ c.reels.seek(.15+.07*i);
+ }
+ for(auto*b:{&play,&stop,&pause,&rewind,&fast})addAndMakeVisible(*b);
+ play.onClick=[this]{transportMode=magneto::transport::Mode::play;};stop.onClick=[this]{transportMode=magneto::transport::Mode::stop;};pause.onClick=[this]{transportMode=magneto::transport::Mode::pause;};rewind.onClick=[this]{transportMode=magneto::transport::Mode::rewind;};fast.onClick=[this]{transportMode=magneto::transport::Mode::fastForward;};
+ showRack();setSize(1568,986);lastTick=juce::Time::getMillisecondCounterHiRes();startTimerHz(30);
 }
-void MagnetoEditor::timerCallback(){for(int i=0;i<4;i++){float target=processor.meter(i%2,i>=2);vu[size_t(i)]+=(target-vu[size_t(i)])*(target>vu[size_t(i)]?.22f:.10f);}repaint(rect(magneto::ui::layout(getWidth(),getHeight())[4]));}
+void MagnetoEditor::showRack(){for(auto&c:cards){c.machine.setVisible(page==0);c.speed.setVisible(page==0);c.power.setVisible(page==0);for(auto&k:c.controls)k.setVisible(page==0);}}
+void MagnetoEditor::timerCallback(){double now=juce::Time::getMillisecondCounterHiRes(),dt=(now-lastTick)*.001;lastTick=now;const double speedValues[]={.9375,1.875,3.75,7.5,15,30,60};for(auto&c:cards){int idx=juce::jlimit(0,6,c.speed.getSelectedItemIndex());c.reels.speed(speedValues[idx]);c.reels.mode(c.power.getToggleState()?transportMode:magneto::transport::Mode::stop);c.reels.advance(dt);c.power.setButtonText(c.power.getToggleState()?"MARCHE":juce::String::fromUTF8("ARRÊT"));}if(page==0)repaint(rect(magneto::ui::layout(getWidth(),getHeight())[3]));for(int i=0;i<4;i++){float target=processor.meter(i%2,i>=2);vu[size_t(i)]+=(target-vu[size_t(i)])*(target>vu[size_t(i)]?.22f:.10f);}repaint(rect(magneto::ui::layout(getWidth(),getHeight())[4]));}
 void MagnetoEditor::paint(juce::Graphics&g){
  g.fillAll(juce::Colour(0xff080f1d));auto a=magneto::ui::layout(getWidth(),getHeight());auto header=rect(a[0]),content=rect(a[3]),master=rect(a[4]);
  panel(g,header);panel(g,content);panel(g,master);
  g.setColour(gold);auto text=header.reduced(18,6);g.setFont(12.f);g.drawText("LIBERTY MUSIC SOFTWARE",text.removeFromTop(17),juce::Justification::centredLeft);
  g.setFont(juce::Font(juce::FontOptions("Georgia",juce::jlimit(20.f,35.f,float(header.getHeight())*.4f),juce::Font::bold)));g.drawText("MAGNETO LEGENDS",text.removeFromTop(juce::jmax(20,text.getHeight()-17)),juce::Justification::centredLeft);
  g.setFont(12.f);g.drawText("Vintage Soul. Modern Power.",text,juce::Justification::centredLeft);
- g.setFont(14.f);g.drawText(juce::String::fromUTF8(names[page])+"   |   v0.1.3 QA",rect(a[2]),juce::Justification::centredLeft);
- g.setFont(24.f);g.drawText(juce::String::fromUTF8(names[page]),content.reduced(20).removeFromTop(40),juce::Justification::centredLeft);
- g.setColour(ivory);g.setFont(15.f);g.drawFittedText(juce::String::fromUTF8("Navigation native — contenu de cette page en développement. Aucun moteur magnétique actif."),content.reduced(20).withTrimmedTop(50),juce::Justification::centredTop,3);
+ g.setFont(14.f);g.drawText(juce::String::fromUTF8(names[page])+"   |   QA — DSP PROVISOIRE",rect(a[2]),juce::Justification::centredLeft);
+ if(page==0){
+ const char* labels[]={"ENTRÉE","DRIVE","SORTIE","MIXAGE"};
+ for(int i=0;i<8;i++){auto& c=cards[size_t(i)];auto card=rect(magneto::ui::slot(a[3],i));panel(g,card);auto q=card.reduced(7);q.removeFromTop(juce::jmax(24,int(card.getHeight()*.12f)));auto bottom=q.removeFromBottom(juce::jmax(20,int(card.getHeight()*.10f)));auto ctl=q.removeFromBottom(juce::jmax(56,int(card.getHeight()*.25f)));int id=juce::jlimit(0,79,c.machine.getSelectedItemIndex());magneto::ui::faceplate(g,q.toFloat().reduced(2),c.reels.frame(),id);
+ auto meters=ctl.removeFromLeft(int(ctl.getWidth()*.40f));int mw=meters.getWidth()/2;for(int k=0;k<2;k++){auto b=meters.removeFromLeft(mw).reduced(2);auto cap=b.removeFromBottom(14);vuMeter(g,b.toFloat().withHeight(float(b.getHeight())*.7f),processor.slotMeter(i,k==1));g.setColour(ivory);g.setFont(juce::jmin(10.f,float(cap.getHeight())*.7f));g.drawText(k==0?juce::String::fromUTF8("ENTRÉE"):"SORTIE",cap,juce::Justification::centred);}
+ for(int j=0;j<4;j++){int x=ctl.getX()+ctl.getWidth()*j/4;int right=ctl.getX()+ctl.getWidth()*(j+1)/4;g.setColour(ivory);g.setFont(juce::jlimit(7.f,10.f,float(ctl.getHeight())*.15f));g.drawText(juce::String::fromUTF8(labels[j]),juce::Rectangle<int>(x,ctl.getBottom()-12,right-x,12),juce::Justification::centred);}
+ g.setColour(gold);g.setFont(10.f);g.drawText(juce::String::formatted("%02d",i+1),card.reduced(7).removeFromTop(22).removeFromLeft(22),juce::Justification::centred);
+ }
+ }else{
+ g.setColour(gold);g.setFont(24.f);g.drawText(juce::String::fromUTF8(names[page]),content.reduced(20).removeFromTop(40),juce::Justification::centredLeft);
+ g.setColour(ivory);g.setFont(15.f);g.drawFittedText(juce::String::fromUTF8("Page en développement — seuls le rack et le master sont opérationnels dans cette branche QA."),content.reduced(20).withTrimmedTop(50),juce::Justification::centredTop,3);
+ }
  auto m=master.toFloat();g.setColour(gold);g.setFont(juce::Font(juce::FontOptions("Georgia",juce::jmin(24.f,m.getHeight()*.32f),juce::Font::bold)));g.drawText("MASTER",m.withWidth(m.getWidth()*.12f).reduced(8).toNearestInt(),juce::Justification::centredLeft);
  for(int i=0;i<4;i++){float x=(i<2?.12f+i*.073f:.67f+(i-2)*.073f);auto f=juce::Rectangle<float>(m.getX()+m.getWidth()*x,m.getY()+m.getHeight()*.25f,m.getWidth()*.067f,m.getHeight()*.55f);vuMeter(g,f,vu[size_t(i)]);}
 }
-void MagnetoEditor::resized(){auto a=magneto::ui::layout(getWidth(),getHeight());auto t=rect(a[1]);for(int i=0;i<10;i++){int x=t.getX()+t.getWidth()*i/10;int right=t.getX()+t.getWidth()*(i+1)/10;tabs[size_t(i)].setBounds(x,t.getY(),right-x-4,t.getHeight());}auto m=rect(a[4]);for(int i=0;i<4;i++){auto x=m.getX()+int(m.getWidth()*(.285+.093*i));auto w=int(m.getWidth()*.083);auto r=juce::Rectangle<int>(x,m.getY()+2,w,m.getHeight()-4);labels[size_t(i)].setBounds(r.removeFromBottom(15));knobs[size_t(i)].setBounds(r);}}
+void MagnetoEditor::resized(){auto a=magneto::ui::layout(getWidth(),getHeight());auto tr=rect(a[2]).removeFromRight(190);for(auto*b:{&rewind,&stop,&play,&pause,&fast})b->setBounds(tr.removeFromLeft(38).reduced(2));for(int i=0;i<8;i++){auto& c=cards[size_t(i)];auto card=rect(magneto::ui::slot(a[3],i));auto q=card.reduced(7);auto top=q.removeFromTop(juce::jmax(24,int(card.getHeight()*.12f)));top.removeFromLeft(24);c.power.setBounds(top.removeFromRight(63).reduced(1));c.machine.setBounds(top.reduced(1));auto bottom=q.removeFromBottom(juce::jmax(20,int(card.getHeight()*.10f)));c.speed.setBounds(bottom.removeFromLeft(juce::jmin(120,bottom.getWidth())).reduced(1));auto ctl=q.removeFromBottom(juce::jmax(56,int(card.getHeight()*.25f)));ctl.removeFromLeft(int(ctl.getWidth()*.40f));for(int j=0;j<4;j++){int x=ctl.getX()+ctl.getWidth()*j/4;int right=ctl.getX()+ctl.getWidth()*(j+1)/4;c.controls[size_t(j)].setBounds(x,ctl.getY(),right-x,juce::jmax(10,ctl.getHeight()-12));}}auto t=rect(a[1]);for(int i=0;i<10;i++){int x=t.getX()+t.getWidth()*i/10;int right=t.getX()+t.getWidth()*(i+1)/10;tabs[size_t(i)].setBounds(x,t.getY(),right-x-4,t.getHeight());}auto m=rect(a[4]);for(int i=0;i<4;i++){auto x=m.getX()+int(m.getWidth()*(.285+.093*i));auto w=int(m.getWidth()*.083);auto r=juce::Rectangle<int>(x,m.getY()+2,w,m.getHeight()-4);labels[size_t(i)].setBounds(r.removeFromBottom(15));knobs[size_t(i)].setBounds(r);}}
