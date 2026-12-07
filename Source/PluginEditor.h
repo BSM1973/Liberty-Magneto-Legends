@@ -20,7 +20,7 @@ private:
  std::array<float,4> vu{};
  struct Card {
   juce::ComboBox machine,speed;
-  juce::TextButton power;
+  juce::TextButton power, menu{"..." };
   std::array<juce::Slider,4> controls;
   std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> powerLink;
   std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> modelLink,speedLink;
@@ -33,6 +33,10 @@ private:
  magneto::transport::Mode transportMode=magneto::transport::Mode::stop;
  double lastTick=0;
  void showRack();
+ void showSlotMenu(int slot);
+ void applySlotAction(int slot,int action);
+ void copySlot(int from,int to);
+ void setSlotValue(int slot,const char* key,float value);
  int page=0;
  JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MagnetoEditor)
 };
