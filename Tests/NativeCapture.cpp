@@ -4,6 +4,37 @@
 #include "UI/Faceplate.h"
 #include "Rack/Rack.h"
 #include <iostream>
+#include <cmath>
+struct MagnetoNativeQA {
+ static int run(MagnetoEditor& e,MagnetoProcessor& p){
+  auto read=[&](int i,const char* key){return p.parameters.getRawParameterValue(MagnetoProcessor::slotId(i,key))->load();};
+  auto near=[](float a,float b){return std::abs(a-b)<.11f;};
+  auto saved=p.parameters.copyState();
+  e.setSlotValue(0,"input",4.f);e.setSlotValue(0,"drive",9.f);e.setSlotValue(0,"output",-3.f);e.setSlotValue(0,"mix",42.f);
+  e.setSlotValue(0,"model",21.f);e.setSlotValue(0,"speed",4.f);e.setSlotValue(0,"active",1.f);
+  e.applySlotAction(0,101);
+  for(auto* key:{"input","drive","output","mix","model","speed","active"})if(!near(read(0,key),read(1,key)))return 20;
+  e.setSlotValue(2,"input",-5.f);e.applySlotAction(0,202);
+  if(!near(read(0,"input"),-5)||!near(read(2,"input"),4))return 21;
+  e.restoreHistory(false);if(!near(read(0,"input"),4)||!near(read(2,"input"),-5))return 22;
+  e.restoreHistory(true);if(!near(read(0,"input"),-5)||!near(read(2,"input"),4))return 23;
+  e.applySlotAction(2,1);if(!near(read(2,"input"),0)||!near(read(2,"drive"),0)||!near(read(2,"output"),0)||!near(read(2,"mix"),100))return 24;
+  e.applySlotAction(2,2);if(!near(read(2,"active"),0))return 25;
+  e.applySlotAction(2,3);if(!near(read(2,"active"),1))return 26;
+  for(int i=0;i<8;i++){
+   auto& card=e.cards[size_t(i)];
+   if(!card.edit.onClick||!card.replace.onClick||!card.menu.onClick)return 27;
+   // Real attached native control, changes processor parameter and is restored below.
+   card.controls[0].setValue(2.f,juce::sendNotificationSync);
+   if(!near(read(i,"input"),2.f))return 28;
+   card.machine.setSelectedId(i+1,juce::sendNotificationSync);
+   if(!near(read(i,"model"),float(i)))return 29;
+  }
+  p.parameters.replaceState(saved);
+  std::cout<<"Native slot duplicate, exchange, undo, redo, reset, active and 8 attached controls passed"<<std::endl;
+  return 0;
+ }
+};
 int main(int argc,char** argv){
  juce::ScopedJuceInitialiser_GUI gui;
  if(argc!=2)return 2;
@@ -61,5 +92,5 @@ int main(int argc,char** argv){
   }
   auto file=dir.getChildFile("catalog-"+juce::String::formatted("%02d",category+1)+".png");file.deleteFile();juce::FileOutputStream stream(file);if(!stream.openedOk()||!png.writeImageToStream(sheet,stream))return 8;stream.flush();
  }
- return 0;
+ return MagnetoNativeQA::run(native,processor);
 }

@@ -203,6 +203,7 @@ void MagnetoEditor::showSlotEditor(int slot){
   }
   void resized() override {auto r=getLocalBounds().reduced(8);for(int i=0;i<4;i++){auto q=r.removeFromLeft(r.getWidth()/(4-i));labels[size_t(i)].setBounds(q.removeFromTop(20));sliders[size_t(i)].setBounds(q);}}
  };
+ if(slotEditorCallout)slotEditorCallout->exitModalState(0);
  slotEditorCallout.reset();slotEditorContent.reset();
  slotEditorContent=std::make_unique<Panel>(processor,slot);
  slotEditorCallout=std::make_unique<juce::CallOutBox>(*slotEditorContent,cards[size_t(slot)].edit.getBounds(),this);

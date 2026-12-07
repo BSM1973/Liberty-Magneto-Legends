@@ -7,12 +7,13 @@
 class MagnetoEditor final : public juce::AudioProcessorEditor, private juce::Timer {
 public:
  explicit MagnetoEditor(MagnetoProcessor&);
- ~MagnetoEditor() override {stopTimer();slotEditorCallout.reset();slotEditorContent.reset();setLookAndFeel(nullptr);}
+ ~MagnetoEditor() override {stopTimer();if(slotEditorCallout)slotEditorCallout->exitModalState(0);slotEditorCallout.reset();slotEditorContent.reset();setLookAndFeel(nullptr);}
  void paint(juce::Graphics&) override;
  void resized() override;
  // Shared message-thread transport step used by the timer and native QA capture.
  void advanceVisualTransport(double seconds);
 private:
+ friend struct MagnetoNativeQA;
  void timerCallback() override;
  MagnetoProcessor& processor;
  std::array<juce::TextButton,10> tabs;
