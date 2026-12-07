@@ -7,7 +7,7 @@
 class MagnetoEditor final : public juce::AudioProcessorEditor, private juce::Timer {
 public:
  explicit MagnetoEditor(MagnetoProcessor&);
- ~MagnetoEditor() override {stopTimer();setLookAndFeel(nullptr);}
+ ~MagnetoEditor() override {stopTimer();slotEditorCallout.reset();slotEditorContent.reset();setLookAndFeel(nullptr);}
  void paint(juce::Graphics&) override;
  void resized() override;
  // Shared message-thread transport step used by the timer and native QA capture.
@@ -28,7 +28,7 @@ private:
  std::array<std::array<float,2>,8> slotVu{};
  struct Card {
   juce::ComboBox machine,speed;
-  juce::TextButton power, menu{"..."};
+  juce::TextButton power, menu{"..."}, edit{"Éditer"}, replace{"↔"};
   std::array<juce::Slider,4> controls;
   std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> powerLink;
   std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> modelLink,speedLink;
@@ -44,6 +44,9 @@ private:
  double lastTick=0;
  void showRack();
  void showSlotMenu(int slot);
+ void showSlotEditor(int slot);
+ std::unique_ptr<juce::Component> slotEditorContent;
+ std::unique_ptr<juce::CallOutBox> slotEditorCallout;
  void applySlotAction(int slot,int action);
  void copySlot(int from,int to);
  void setSlotValue(int slot,const char* key,float value);
