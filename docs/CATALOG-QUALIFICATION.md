@@ -1,0 +1,2 @@
+# Catalog qualification
+Ten native contact sheets, eight models each. Captures call the real JUCE faceplate function. Cassette hubs use changing tape radii, drum rim details and unique identification added. This is coverage of all 80 drawings, not evidence that each is an independently hand-designed historical machine. Existing eight-machine motion tests remain in capture runner. Inspect actual artifact before approval.

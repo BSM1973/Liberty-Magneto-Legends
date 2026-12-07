@@ -1,6 +1,8 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "UI/Geometry.h"
+#include "UI/Faceplate.h"
+#include "Rack/Rack.h"
 #include <iostream>
 int main(int argc,char** argv){
  juce::ScopedJuceInitialiser_GUI gui;
@@ -46,5 +48,18 @@ int main(int argc,char** argv){
  for(int i=0;i<8;i++){auto q=magneto::ui::slot(zones[3],i);for(int y=q.y+q.h*20/100;y<q.y+q.h*62/100;y+=3)for(int x=q.x+q.w*8/100;x<q.x+q.w*92/100;x+=3)if(stopped.getPixelAt(x,y)!=after.getPixelAt(x,y))return 6;}
  juce::PNGImageFormat png;
  for(auto entry:{std::pair<const char*,juce::Image>{"eight-before.png",first},{"eight-playing.png",second},{"eight-stopped.png",stopped}}){auto file=dir.getChildFile(entry.first);file.deleteFile();juce::FileOutputStream stream(file);if(!stream.openedOk()||!png.writeImageToStream(entry.second,stream))return 7;stream.flush();}
+
+ // Render all 80 actual faceplate components, grouped by the ten catalog categories.
+ for(int category=0;category<10;category++){
+  juce::Image sheet(juce::Image::RGB,1440,480,true);
+  juce::Graphics g(sheet);g.fillAll(juce::Colour(0xff101b2d));
+  for(int j=0;j<8;j++){
+    int id=category*8+j,x=(j%4)*360,y=(j/4)*240;
+    magneto::transport::Reels reels;reels.seek(.25);
+    magneto::ui::faceplate(g,juce::Rectangle<float>(float(x+8),float(y+28),344.f,202.f),reels.frame(),id);
+    g.setColour(juce::Colour(0xffe6ce9e));g.setFont(15.f);g.drawFittedText(juce::String::formatted("%02d  ",id+1)+juce::String(magneto::rack::names[size_t(id)].data()),x+8,y+5,344,22,juce::Justification::centredLeft,1);
+  }
+  auto file=dir.getChildFile("catalog-"+juce::String::formatted("%02d",category+1)+".png");file.deleteFile();juce::FileOutputStream stream(file);if(!stream.openedOk()||!png.writeImageToStream(sheet,stream))return 8;stream.flush();
+ }
  return 0;
 }
