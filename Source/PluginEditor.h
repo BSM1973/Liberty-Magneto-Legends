@@ -40,6 +40,13 @@ private:
  void applySlotAction(int slot,int action);
  void copySlot(int from,int to);
  void setSlotValue(int slot,const char* key,float value);
+ juce::ComboBox preset;
+ juce::TextButton prevPreset{"<"},nextPreset{">"},savePreset{"Sauver"},ab{"A / B"},copyAB{"Copier"};
+ juce::ValueTree snapshotA,snapshotB;
+ bool bankB=false;
+ void loadPreset(int index);
+ void saveUserPreset();
+ void loadUserPreset();
  int page=0;
  JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MagnetoEditor)
 };
