@@ -12,15 +12,19 @@ void panel(juce::Graphics& g,juce::Rectangle<int> r){
  g.setColour(gold.withAlpha(.75f));g.drawRoundedRectangle(f.reduced(.5f),4,1);
 }
 void vuMeter(juce::Graphics&g,juce::Rectangle<float> r,float val){
+ if(r.getWidth()<8||r.getHeight()<8)return;
  g.setColour(juce::Colour(0xff080c13));g.fillRoundedRectangle(r,4);
- auto f=r.reduced(3);g.setGradientFill(juce::ColourGradient(juce::Colour(0xffffe5ad),f.getX(),f.getY(),juce::Colour(0xffb98149),f.getX(),f.getBottom(),false));g.fillRoundedRectangle(f,2);
- auto c=juce::Point<float>(f.getCentreX(),f.getBottom()-2);float radius=juce::jmin(f.getWidth()*.48f,f.getHeight()*.92f);
- auto point=[&](float t,float k){float a=-1.05f+t*2.1f;return c+juce::Point<float>(std::sin(a)*radius*k,-std::cos(a)*radius*k);};
- for(int i=0;i<11;++i){g.setColour(i>8?juce::Colour(0xffa32922):juce::Colour(0xff594029));g.drawLine(juce::Line<float>(point(i*.1f,.76f),point(i*.1f,1.f)),.8f);}
- float n=magneto::meter::scale(magneto::meter::vuDb(val));
- g.setColour(juce::Colour(0xff633328));g.drawLine(juce::Line<float>(c,point(n,.87f)),1.1f);
- g.setFont(9.f);g.drawText("VU",f.toNearestInt().withTrimmedTop(int(f.getHeight()*.45f)),juce::Justification::centred);
- g.setColour(gold);g.drawRoundedRectangle(r.reduced(.5f),4,1);
+ g.setColour(gold.withAlpha(.8f));g.drawRoundedRectangle(r.reduced(.5f),4,1);
+ auto f=r.reduced(3);juce::ColourGradient paper(juce::Colour(0xffd0a76e),f.getX(),f.getY(),juce::Colour(0xffb17b45),f.getX(),f.getBottom(),false);paper.addColour(.42,juce::Colour(0xffffe5ae));g.setGradientFill(paper);g.fillRoundedRectangle(f,2);
+ juce::Graphics::ScopedSaveState save(g);g.reduceClipRegion(f.toNearestInt());
+ auto pivot=juce::Point<float>(f.getCentreX(),f.getBottom()+f.getHeight()*.28f);
+ auto point=[&](float t,float k){float a=-1.05f+t*2.1f;return pivot+juce::Point<float>(std::sin(a)*f.getWidth()*.49f*k,-std::cos(a)*f.getHeight()*1.08f*k);};
+ juce::Path arc;for(int i=0;i<=40;i++){auto p=point(float(i)/40,1.f);if(i==0)arc.startNewSubPath(p);else arc.lineTo(p);}g.setColour(juce::Colour(0xff594029));g.strokePath(arc,juce::PathStrokeType(.8f));
+ constexpr int labels[]={-20,-10,-7,-5,-3,-2,-1,0,1,2,3};
+ for(int i=0;i<11;++i){g.setColour(i>7?juce::Colour(0xffa32922):juce::Colour(0xff594029));g.drawLine(juce::Line<float>(point(i*.1f,.86f),point(i*.1f,1.f)),.7f);if((i==0||i==1||i==3||i==7||i==10)&&f.getWidth()>40){auto p=point(i*.1f,1.10f);g.setFont(juce::jlimit(5.f,9.f,f.getHeight()*.17f));g.drawText(juce::String(labels[i]),juce::Rectangle<float>(16,10).withCentre(p).toNearestInt(),juce::Justification::centred);}}
+ g.setColour(juce::Colour(0xff633328));g.setFont(juce::Font(juce::FontOptions("Georgia",juce::jlimit(6.f,14.f,f.getHeight()*.27f),juce::Font::plain)));g.drawText("VU",f.toNearestInt().withTrimmedTop(int(f.getHeight()*.40f)),juce::Justification::centred);
+ float n=magneto::meter::scale(magneto::meter::vuDb(val));g.drawLine(juce::Line<float>(pivot,point(n,.92f)),1.0f);
+
 }
 }
 MagnetoEditor::MagnetoEditor(MagnetoProcessor&p):AudioProcessorEditor(p),processor(p){

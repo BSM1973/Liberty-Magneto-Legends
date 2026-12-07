@@ -17,6 +17,12 @@ inline constexpr VisualProfile profile(int i) {
  if(i==69)kind=Kind::film;
  double speed=kind==Kind::cassette?1.875:category<2?30:category==2?15:7.5;
  if(i>=52&&i<=55)speed=3.75;
+ // Reference rack overrides: original Liberty artwork, not historical measurements.
+ if(i==0)return {kind,0xff858b90,3,false,category,30};
+ if(i==9)return {kind,0xffa5adb3,5,true,category,30};
+ if(i==21)return {kind,0xff7c6250,3,false,category,15};
+ if(i==28)return {kind,0xff9a8057,3,false,category,7.5};
+ if(i==36)return {kind,0xff89949b,3,false,category,7.5};
  return {kind,metals[(i+category)%10],i%4==1?5:i%4==2?4:3,i%4==1,category,speed};
 }
 }
