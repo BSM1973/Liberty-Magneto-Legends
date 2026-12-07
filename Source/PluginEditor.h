@@ -18,6 +18,7 @@ private:
  using Attachment=juce::AudioProcessorValueTreeState::SliderAttachment;
  std::array<std::unique_ptr<Attachment>,4> attachments;
  std::array<float,4> vu{};
+ std::array<std::array<float,2>,8> slotVu{};
  struct Card {
   juce::ComboBox machine,speed;
   juce::TextButton power;

@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "UI/Geometry.h"
+#include "UI/Meter.h"
 namespace {
 const auto gold=juce::Colour(0xffc9a45c), ivory=juce::Colour(0xfff4ead6), navy=juce::Colour(0xff101b2d);
 const char* names[]={"RACK","MACHINES","LABO BANDE","ROUTAGE","MODULATION","ANALYSEURS","LABO PRESETS","INTELLIGENCE","HISTOIRE & SON","RÉGLAGES"};
@@ -15,7 +16,7 @@ void vuMeter(juce::Graphics&g,juce::Rectangle<float> r,float val){
  auto c=juce::Point<float>(f.getCentreX(),f.getBottom()-2);float radius=juce::jmin(f.getWidth()*.48f,f.getHeight()*.92f);
  auto point=[&](float t,float k){float a=-1.05f+t*2.1f;return c+juce::Point<float>(std::sin(a)*radius*k,-std::cos(a)*radius*k);};
  for(int i=0;i<11;++i){g.setColour(i>8?juce::Colour(0xffa32922):juce::Colour(0xff594029));g.drawLine(juce::Line<float>(point(i*.1f,.76f),point(i*.1f,1.f)),.8f);}
- float db=juce::Decibels::gainToDecibels(val,-60.f)+18.f;float n=juce::jlimit(0.f,1.f,(db+20.f)/23.f);
+ float n=magneto::meter::scale(magneto::meter::vuDb(val));
  g.setColour(juce::Colour(0xff633328));g.drawLine(juce::Line<float>(c,point(n,.87f)),1.1f);
  g.setFont(9.f);g.drawText("VU",f.toNearestInt().withTrimmedTop(int(f.getHeight()*.45f)),juce::Justification::centred);
  g.setColour(gold);g.drawRoundedRectangle(r.reduced(.5f),4,1);
@@ -44,7 +45,7 @@ MagnetoEditor::MagnetoEditor(MagnetoProcessor&p):AudioProcessorEditor(p),process
  showRack();setSize(1568,986);lastTick=juce::Time::getMillisecondCounterHiRes();startTimerHz(30);
 }
 void MagnetoEditor::showRack(){for(auto&c:cards){c.machine.setVisible(page==0);c.speed.setVisible(page==0);c.power.setVisible(page==0);for(auto&k:c.controls)k.setVisible(page==0);}}
-void MagnetoEditor::timerCallback(){double now=juce::Time::getMillisecondCounterHiRes(),dt=(now-lastTick)*.001;lastTick=now;const double speedValues[]={.9375,1.875,3.75,7.5,15,30,60};for(auto&c:cards){int idx=juce::jlimit(0,6,c.speed.getSelectedItemIndex());c.reels.speed(speedValues[idx]);c.reels.mode(c.power.getToggleState()?transportMode:magneto::transport::Mode::stop);c.reels.advance(dt);c.power.setButtonText(c.power.getToggleState()?"MARCHE":juce::String::fromUTF8("ARRÊT"));}if(page==0)repaint(rect(magneto::ui::layout(getWidth(),getHeight())[3]));for(int i=0;i<4;i++){float target=processor.meter(i%2,i>=2);vu[size_t(i)]+=(target-vu[size_t(i)])*(target>vu[size_t(i)]?.22f:.10f);}repaint(rect(magneto::ui::layout(getWidth(),getHeight())[4]));}
+void MagnetoEditor::timerCallback(){double now=juce::Time::getMillisecondCounterHiRes(),dt=(now-lastTick)*.001;lastTick=now;const double speedValues[]={.9375,1.875,3.75,7.5,15,30,60};for(auto&c:cards){int idx=juce::jlimit(0,6,c.speed.getSelectedItemIndex());c.reels.speed(speedValues[idx]);c.reels.mode(c.power.getToggleState()?transportMode:magneto::transport::Mode::stop);c.reels.advance(dt);c.power.setButtonText(c.power.getToggleState()?"MARCHE":juce::String::fromUTF8("ARRÊT"));}for(int j=0;j<8;j++)for(int k=0;k<2;k++)slotVu[size_t(j)][size_t(k)]=magneto::meter::follow(slotVu[size_t(j)][size_t(k)],processor.slotMeter(j,k==1),dt);if(page==0)repaint(rect(magneto::ui::layout(getWidth(),getHeight())[3]));for(int i=0;i<4;i++){float target=processor.meter(i%2,i>=2);vu[size_t(i)]=magneto::meter::follow(vu[size_t(i)],target,dt);}repaint(rect(magneto::ui::layout(getWidth(),getHeight())[4]));}
 void MagnetoEditor::paint(juce::Graphics&g){
  g.fillAll(juce::Colour(0xff080f1d));auto a=magneto::ui::layout(getWidth(),getHeight());auto header=rect(a[0]),content=rect(a[3]),master=rect(a[4]);
  panel(g,header);panel(g,content);panel(g,master);
@@ -55,7 +56,7 @@ void MagnetoEditor::paint(juce::Graphics&g){
  if(page==0){
  const char* labels[]={"ENTRÉE","DRIVE","SORTIE","MIXAGE"};
  for(int i=0;i<8;i++){auto& c=cards[size_t(i)];auto card=rect(magneto::ui::slot(a[3],i));panel(g,card);auto q=card.reduced(7);q.removeFromTop(juce::jmax(24,int(card.getHeight()*.12f)));auto bottom=q.removeFromBottom(juce::jmax(20,int(card.getHeight()*.10f)));auto ctl=q.removeFromBottom(juce::jmax(56,int(card.getHeight()*.25f)));int id=juce::jlimit(0,79,c.machine.getSelectedItemIndex());magneto::ui::faceplate(g,q.toFloat().reduced(2),c.reels.frame(),id);
- auto meters=ctl.removeFromLeft(int(ctl.getWidth()*.40f));int mw=meters.getWidth()/2;for(int k=0;k<2;k++){auto b=meters.removeFromLeft(mw).reduced(2);auto cap=b.removeFromBottom(14);vuMeter(g,b.toFloat().withHeight(float(b.getHeight())*.7f),processor.slotMeter(i,k==1));g.setColour(ivory);g.setFont(juce::jmin(10.f,float(cap.getHeight())*.7f));g.drawText(k==0?juce::String::fromUTF8("ENTRÉE"):"SORTIE",cap,juce::Justification::centred);}
+ auto meters=ctl.removeFromLeft(int(ctl.getWidth()*.40f));int mw=meters.getWidth()/2;for(int k=0;k<2;k++){auto b=meters.removeFromLeft(mw).reduced(2);auto cap=b.removeFromBottom(14);vuMeter(g,b.toFloat().withHeight(float(b.getHeight())*.7f),slotVu[size_t(i)][size_t(k)]);g.setColour(ivory);g.setFont(juce::jmin(10.f,float(cap.getHeight())*.7f));g.drawText(k==0?juce::String::fromUTF8("ENTRÉE"):"SORTIE",cap,juce::Justification::centred);}
  for(int j=0;j<4;j++){int x=ctl.getX()+ctl.getWidth()*j/4;int right=ctl.getX()+ctl.getWidth()*(j+1)/4;g.setColour(ivory);g.setFont(juce::jlimit(7.f,10.f,float(ctl.getHeight())*.15f));g.drawText(juce::String::fromUTF8(labels[j]),juce::Rectangle<int>(x,ctl.getBottom()-12,right-x,12),juce::Justification::centred);}
  g.setColour(gold);g.setFont(10.f);g.drawText(juce::String::formatted("%02d",i+1),card.reduced(7).removeFromTop(22).removeFromLeft(22),juce::Justification::centred);
  }
