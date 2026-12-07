@@ -25,6 +25,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout MagnetoProcessor::layout() {
       p.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{slotId(i,"model"),1},slotId(i,"model"),0,79,defaults[i]));
       p.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{slotId(i,"speed"),1},slotId(i,"speed"),0,6,4));
     }
+    p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"host_sync",1},"Host Sync",false));
     return p;
 }
 bool MagnetoProcessor::isBusesLayoutSupported(const BusesLayout& b) const {
@@ -41,6 +42,10 @@ void MagnetoProcessor::prepareToPlay(double rate, int) {
 }
 void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
     juce::ScopedNoDenormals noDenormals;
+    using HS=magneto::transport::HostState;
+    auto host=HS::unavailable;
+    if(auto* playhead=getPlayHead())if(auto pos=playhead->getPosition())host=pos->getIsRecording()?HS::recording:pos->getIsPlaying()?HS::playing:HS::stopped;
+    hostState.store(host,std::memory_order_relaxed);
     for (int c=getTotalNumInputChannels(); c<buffer.getNumChannels(); ++c) buffer.clear(c,0,buffer.getNumSamples());
     inputGain.setTargetValue(magneto::dbToLinear(input->load()));
     outputGain.setTargetValue(magneto::dbToLinear(output->load()));

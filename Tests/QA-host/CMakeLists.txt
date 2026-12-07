@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.22)
+project(MagnetoQA LANGUAGES CXX)
+enable_testing()
+add_executable(qa main.cpp)
+target_compile_features(qa PRIVATE cxx_std_17)
+target_include_directories(qa PRIVATE ../../Source)
+add_test(NAME host COMMAND qa)

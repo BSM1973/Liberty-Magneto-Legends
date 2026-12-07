@@ -1,11 +1,12 @@
 #pragma once
 #include <JuceHeader.h>
 #include <array>
+#include "Transport/HostSync.h"
 class MagnetoProcessor final : public juce::AudioProcessor {
 public:
     MagnetoProcessor();
     void prepareToPlay(double, int) override;
-    void releaseResources() override {}
+    void releaseResources() override {hostState.store(magneto::transport::HostState::unavailable,std::memory_order_relaxed);}
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     bool isBusesLayoutSupported(const BusesLayout&) const override;
     juce::AudioProcessorEditor* createEditor() override;
@@ -23,6 +24,8 @@ public:
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*, int) override;
     juce::AudioProcessorValueTreeState parameters;
+    magneto::transport::HostState hostTransport() const noexcept {return hostState.load(std::memory_order_relaxed);}
+    std::atomic<magneto::transport::HostState> hostState{magneto::transport::HostState::unavailable};
     float slotMeter(int slot,bool post) const noexcept {return slotLevels[slot][post?1:0].load(std::memory_order_relaxed);}
     static juce::String slotId(int slot,const char* key){return "slot"+juce::String(slot+1)+"_"+key;}
     float meter(int channel, bool post) const noexcept { return (post ? outputMeter[channel] : inputMeter[channel]).load(std::memory_order_relaxed); }

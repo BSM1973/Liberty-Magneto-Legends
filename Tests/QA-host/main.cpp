@@ -1,0 +1,2 @@
+#include "Transport/HostSync.h"
+int main(){using namespace magneto::transport;for(auto mode:{Mode::stop,Mode::play,Mode::pause,Mode::rewind,Mode::fastForward})for(auto state:{HostState::unavailable,HostState::stopped,HostState::playing,HostState::recording}){if(effectiveMode(false,true,state,mode)!=Mode::stop)return 1;if(effectiveMode(true,false,state,mode)!=mode)return 2;if(effectiveMode(true,true,state,mode)!=((state==HostState::playing||state==HostState::recording)?Mode::play:Mode::stop))return 3;}return 0;}

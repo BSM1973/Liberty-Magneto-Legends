@@ -31,6 +31,8 @@ private:
  std::array<Card,8> cards;
  juce::TextButton play{"▶"},stop{"■"},pause{"Ⅱ"},rewind{"◀◀"},fast{"▶▶"};
  magneto::transport::Mode transportMode=magneto::transport::Mode::stop;
+ juce::TextButton hostSync{"HOST SYNC"};
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> syncLink;
  double lastTick=0;
  void showRack();
  int page=0;
