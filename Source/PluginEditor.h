@@ -20,6 +20,10 @@ private:
  std::array<juce::Label,4> labels;
  using Attachment=juce::AudioProcessorValueTreeState::SliderAttachment;
  std::array<std::unique_ptr<Attachment>,4> attachments;
+ juce::ComboBox masterRouting;
+ juce::TextButton protect{"PROTÉGER"};
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> routingLink;
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> protectionLink;
  std::array<float,4> vu{};
  std::array<std::array<float,2>,8> slotVu{};
  struct Card {
