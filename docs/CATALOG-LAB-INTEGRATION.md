@@ -1,0 +1,1 @@
+Consolidated green catalog scroll/history and magnetic lab branches. Keep both native QA suites, all existing rack motion tests and magnetic schema CTest. Magnetic descriptors internal only, no new DSP. Visual acceptance pending.

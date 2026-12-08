@@ -44,6 +44,18 @@ struct MagnetoNativeQA {
   e.openHistory(0);e.setSize(1870,1176);auto hist=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto hf=dir.getChildFile("history-1870x1176.png");hf.deleteFile();juce::FileOutputStream hs(hf);juce::PNGImageFormat hp;if(!hs.openedOk()||!hp.writeImageToStream(hist,hs))return 67;hs.flush();
   e.page=0;e.showRack();std::cout<<"Catalog search, categories, target loading, history link and captures passed"<<std::endl;return 0;
  }
+ static int lab(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){
+  auto saved=p.parameters.copyState();e.tabs[2].onClick();
+  for(int i=0;i<8;i++){e.labSlot.setSelectedId(i+1,juce::dontSendNotification);e.bindLab();e.labKnobs[0].setValue(3.5f,juce::sendNotificationSync);
+   if(std::abs(p.parameters.getRawParameterValue(MagnetoProcessor::slotId(i,"input"))->load()-3.5f)>.11f)return 70;
+   e.labSpeed.setSelectedId(3,juce::sendNotificationSync);if(p.parameters.getRawParameterValue(MagnetoProcessor::slotId(i,"speed"))->load()!=2)return 71;
+   const char* keys[]={"drive","output","mix"};const float vals[]={6.f,-4.f,35.f};for(int j=0;j<3;j++){e.labKnobs[size_t(j+1)].setValue(vals[j],juce::sendNotificationSync);if(std::abs(p.parameters.getRawParameterValue(MagnetoProcessor::slotId(i,keys[j]))->load()-vals[j])>.11f)return 73;}
+   e.labActive.setToggleState(false,juce::sendNotificationSync);if(p.parameters.getRawParameterValue(MagnetoProcessor::slotId(i,"active"))->load()!=0)return 74;
+  }
+  p.parameters.replaceState(saved);e.labSlot.setSelectedId(1,juce::dontSendNotification);e.bindLab();
+  for(auto size:{std::pair<int,int>{1870,1176},{960,600}}){e.setSize(size.first,size.second);auto image=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("lab-"+juce::String(size.first)+"x"+juce::String(size.second)+".png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(image,stream))return 72;stream.flush();}
+  e.page=0;e.showRack();std::cout<<"Tape lab slot attachments and native snapshots passed"<<std::endl;return 0;
+ }
  static int run(MagnetoEditor& e,MagnetoProcessor& p){
   if(int result=compact(e))return result;
   auto read=[&](int i,const char* key){return p.parameters.getRawParameterValue(MagnetoProcessor::slotId(i,key))->load();};
@@ -152,5 +164,6 @@ int main(int argc,char** argv){
  }
  std::cout<<rendered<<"/80 catalog renderers passed playback, rewind and settled stop"<<std::endl;
  if(int code=MagnetoNativeQA::catalog(native,processor,dir))return code;
+ if(int code=MagnetoNativeQA::lab(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);
 }
