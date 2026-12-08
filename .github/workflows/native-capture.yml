@@ -1,7 +1,7 @@
 name: MAGNETO native rack capture
 on:
   push:
-    branches: ['qa/v0.1.4.14.4-compact-ui']
+    branches: ['qa/v0.1.4.15.3-compact-polish']
   workflow_dispatch:
 permissions:
   contents: read

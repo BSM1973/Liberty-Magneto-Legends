@@ -16,7 +16,8 @@ struct MagnetoNativeQA {
     for(size_t j=0;j<all.size();j++){auto b=all[j]->getBounds();if(b.getWidth()<12||b.getHeight()<10||!bounds.contains(b)){std::cerr<<"Bounds failure at "<<size.first<<"x"<<size.second<<" slot "<<i+1<<" control "<<j<<" "<<b.toString()<<std::endl;return 31;}for(size_t k=0;k<j;k++)if(b.intersects(all[k]->getBounds())){std::cerr<<"Overlap at "<<size.first<<"x"<<size.second<<" slot "<<i+1<<" controls "<<j<<"/"<<k<<std::endl;return 32;}}
    }
    for(auto* b:{&e.rewind,&e.stop,&e.play,&e.pause,&e.fast})if(int(b->getProperties().getWithDefault("transportIcon",0))==0)return 33;
-   std::cout<<"Native rack bounds "<<size.first<<"x"<<size.second<<" passed"<<std::endl;
+   for(auto* b:{&e.searchPreset,&e.favourite,&e.undo,&e.redo})if(int(b->getProperties().getWithDefault("transportIcon",0))<7)return 34;
+   std::cout<<"Native rack bounds and header icon configuration "<<size.first<<"x"<<size.second<<" passed"<<std::endl;
   }
   return 0;
  }

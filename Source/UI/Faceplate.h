@@ -94,7 +94,7 @@ public:
  }
  juce::Label* createSliderTextBox(juce::Slider& s) override {
    auto* l=juce::LookAndFeel_V4::createSliderTextBox(s);
-   l->setFont(juce::Font(juce::FontOptions(9.f)));
+   l->setFont(juce::Font(juce::FontOptions(juce::Font::getDefaultSansSerifFontName(),juce::jlimit(9.f,13.f,float(s.getHeight())*.19f),juce::Font::plain)));
    l->setMinimumHorizontalScale(.60f);l->setBorderSize(juce::BorderSize<int>(0));return l;
  }
  void drawButtonText(juce::Graphics&g,juce::TextButton&b,bool highlighted,bool down) override {
@@ -107,6 +107,10 @@ public:
    else if(icon==3)triangle(centre.x,1.f);
    else if(icon==4){for(float x:{-.26f,.26f})g.fillRect(juce::Rectangle<float>(d*.23f,d).withCentre({centre.x+x*d,centre.y}));}
    else if(icon==6){g.drawLine(centre.x-d*.65f,centre.y,centre.x+d*.65f,centre.y,1.1f);triangle(centre.x-d*.40f,-1.f);triangle(centre.x+d*.40f,1.f);}
+   else if(icon==7){auto lens=juce::Rectangle<float>(d*.85f,d*.85f).withCentre(centre-juce::Point<float>(d*.14f,d*.14f));g.drawEllipse(lens,1.3f);g.drawLine(centre.x+d*.16f,centre.y+d*.16f,centre.x+d*.60f,centre.y+d*.60f,1.4f);}
+   else if(icon==8){juce::Path star;star.addStar(centre,5,d*.26f,d*.60f);if(bool(b.getProperties().getWithDefault("isFavourite",false)))g.fillPath(star);else g.strokePath(star,juce::PathStrokeType(1.f));}
+   else if(icon==9||icon==10){float dir=icon==9?-1.f:1.f;juce::Path arrow;arrow.startNewSubPath(centre.x-dir*d*.45f,centre.y+d*.42f);arrow.cubicTo(centre.x-dir*d*.63f,centre.y-d*.60f,centre.x+dir*d*.40f,centre.y-d*.65f,centre.x+dir*d*.45f,centre.y-d*.18f);g.strokePath(arrow,juce::PathStrokeType(1.3f));g.drawLine(centre.x+dir*d*.45f,centre.y-d*.18f,centre.x+dir*d*.08f,centre.y-d*.20f,1.3f);g.drawLine(centre.x+dir*d*.45f,centre.y-d*.18f,centre.x+dir*d*.40f,centre.y-d*.55f,1.3f);}
+
  }
  juce::Font getComboBoxFont(juce::ComboBox& b) override {if(bool(b.getProperties()["rackTitle"]))return juce::Font(juce::FontOptions("Georgia",juce::jlimit(9.f,23.f,float(b.getHeight())*.76f),juce::Font::bold));return juce::LookAndFeel_V4::getComboBoxFont(b);}
  void drawComboBox(juce::Graphics&g,int width,int height,bool down,int x,int y,int w,int h,juce::ComboBox& b) override {
