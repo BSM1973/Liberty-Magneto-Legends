@@ -1,0 +1,1 @@
+Added automatable linear balance (-100 A to +100 B), direct blend from post-input-gain pre-rack signal, both smoothed 20ms. Defaults preserve old routing; balance affects parallel only. Native binding and pure math tests; runtime audio validation remains necessary.

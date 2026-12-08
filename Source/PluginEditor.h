@@ -61,7 +61,8 @@ private:
  void loadMachine(int id);
  juce::ComboBox routeMode,routeSlot;
  juce::TextButton routeActive{"Alimentation"},routeEdit{"Edit"};
- std::array<juce::Slider,2> routeKnobs;
+ std::array<juce::Slider,2> routeKnobs,routeGlobal;
+ std::array<std::unique_ptr<Attachment>,2> routeGlobalLinks;
  std::array<std::unique_ptr<Attachment>,2> routeLinks;
  std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> routeActiveLink;
  std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> routeModeLink;

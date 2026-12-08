@@ -36,7 +36,8 @@ private:
     std::atomic<float>* mix = nullptr;
     std::atomic<float> inputMeter[2]{}, outputMeter[2]{};
     std::atomic<float>* width = nullptr,* masterActive = nullptr,* routing = nullptr,* protection = nullptr;
-    juce::SmoothedValue<float> activeFade, routingFade, protectionFade;
+    std::atomic<float>* routeBalance=nullptr,* routeDirect=nullptr;
+    juce::SmoothedValue<float> activeFade, routingFade, protectionFade,balanceFade,directFade;
     struct SlotDSP {std::atomic<float>* in=nullptr,* drive=nullptr,* out=nullptr,* wet=nullptr,* enabled=nullptr,* model=nullptr;juce::SmoothedValue<float> a,b,c,d,e;};
     std::array<SlotDSP,8> slotDSP;
     std::atomic<float> slotLevels[8][2]{};
