@@ -59,6 +59,13 @@ private:
  void paintMachines(juce::Graphics&,juce::Rectangle<int>);
  juce::Rectangle<int> machineCard(int index) const;
  void loadMachine(int id);
+ juce::ComboBox routeMode,routeSlot;
+ juce::TextButton routeActive{"Alimentation"},routeEdit{"Edit"};
+ std::array<juce::Slider,2> routeKnobs;
+ std::array<std::unique_ptr<Attachment>,2> routeLinks;
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> routeActiveLink;
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> routeModeLink;
+ void bindRoute();void layoutRoute();void paintRoute(juce::Graphics&,juce::Rectangle<int>);
  void showSlotMenu(int slot);
  void showSlotEditor(int slot);
  std::unique_ptr<juce::Component> slotEditorContent;

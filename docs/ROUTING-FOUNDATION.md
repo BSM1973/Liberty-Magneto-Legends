@@ -1,0 +1,1 @@
+Native series/parallel diagram and real APVTS topology, slot active, mix, output and edit controls. Parallel is equal average of 1–4 and 5–8; direct path and adjustable balance not yet exposed. Native test checks topology and slot attachment. Main unchanged.
