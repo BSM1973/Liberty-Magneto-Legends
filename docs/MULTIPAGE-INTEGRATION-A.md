@@ -1,0 +1,2 @@
+# Integration A
+Merges validated history/settings and preset laboratory on their shared catalog/lab baseline. Both existing native test functions are preserved. Other independent routing/modulation/analyzer/advisor branches are not yet merged. No main promotion or graphical/commercial approval.
