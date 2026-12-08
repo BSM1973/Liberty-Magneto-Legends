@@ -1,0 +1,1 @@
+Independent C++ LFO architecture: sine, triangle, square, saw, 0.01–20 Hz, bounded bipolar drive destination, zero-depth and zero-route identity. Tests cover period at 44.1/48/96/192 kHz and range. Not yet connected to processor or UI, no audible change. Next integrate per-slot matrix and smoothing, native page and tests.
