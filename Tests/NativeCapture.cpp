@@ -108,5 +108,25 @@ int main(int argc,char** argv){
   }
   auto file=dir.getChildFile("catalog-"+juce::String::formatted("%02d",category+1)+".png");file.deleteFile();juce::FileOutputStream stream(file);if(!stream.openedOk()||!png.writeImageToStream(sheet,stream))return 8;stream.flush();
  }
+ // Exercise the real renderer for every catalog entry, including non-reel families.
+ using namespace magneto::transport;
+ int rendered=0;
+ for(int id=0;id<80;id++){
+  Reels r;r.seek(.25);r.speed(magneto::rack::profile(id).speed);
+  auto draw=[&](){juce::Image image(juce::Image::RGB,360,202,true);juce::Graphics g(image);g.fillAll(juce::Colour(0xff101b2d));magneto::ui::faceplate(g,{8.f,8.f,344.f,186.f},r.frame(),id);return image;};
+  auto initial=r.frame();auto still=draw();r.mode(Mode::play);
+  for(int n=0;n<120;n++)r.advance(1./60);
+  auto moved=r.frame();auto playing=draw();
+  int changed=0;for(int y=0;y<202;y+=2)for(int x=0;x<360;x+=2)if(still.getPixelAt(x,y)!=playing.getPixelAt(x,y))++changed;
+  if(!(moved.position>initial.position&&moved.supply<initial.supply&&moved.takeup>initial.takeup&&changed>10)){std::cerr<<"Catalog motion failure model "<<id+1<<" changed "<<changed<<std::endl;return 40;}
+  r.mode(Mode::rewind);for(int n=0;n<120;n++)r.advance(1./60);
+  if(r.frame().position>=moved.position){std::cerr<<"Rewind failure model "<<id+1<<std::endl;return 41;}
+  r.mode(Mode::stop);for(int n=0;n<600;n++)r.advance(1./60);
+  auto stopped=draw();for(int n=0;n<60;n++)r.advance(1./60);auto after=draw();
+  if(r.frame().velocity!=0){std::cerr<<"Stop failure model "<<id+1<<std::endl;return 42;}
+  for(int y=0;y<202;y+=2)for(int x=0;x<360;x+=2)if(stopped.getPixelAt(x,y)!=after.getPixelAt(x,y)){std::cerr<<"Stopped rendering changed model "<<id+1<<std::endl;return 43;}
+  ++rendered;std::cout<<"Catalog model "<<id+1<<" playback pixels "<<changed<<" rewind and stop passed"<<std::endl;
+ }
+ std::cout<<rendered<<"/80 catalog renderers passed playback, rewind and settled stop"<<std::endl;
  return MagnetoNativeQA::run(native,processor);
 }
