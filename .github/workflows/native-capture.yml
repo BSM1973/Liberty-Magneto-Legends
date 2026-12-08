@@ -1,7 +1,7 @@
 name: MAGNETO native rack capture
 on:
   push:
-    branches: ['qa/v0.1.8.1-modulation-architecture']
+    branches: ['qa/v0.1.8.4-native-modulation']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,7 @@ jobs:
           for size in 1568x986 1870x1176 1280x800 960x600; do test -s "captures/rack-$size.png" || exit 1; done
           for size in 1870x1176 960x600; do test -s "captures/machines-$size.png" || exit 1; done
           test -s "captures/history-1870x1176.png" || exit 1
+          test -s "captures/modulation-1870x1176.png" || exit 1
           for state in before playing stopped; do test -s "captures/eight-$state.png" || exit 1; done
           for category in 01 02 03 04 05 06 07 08 09 10; do test -s "captures/catalog-$category.png" || exit 1; done
       - name: Preserve native evidence even if qualification fails

@@ -1,0 +1,1 @@
+LFO connected to provisional drive in audio callback. One shared oscillator, 4 shapes, rate .01–20 Hz, depth and eight bipolar position-based assignments, smoothing. Defaults zero depth and routes. Native binding tests and capture; no live DAW or DSP quality approval. Matrix remains attached to rack positions on machine swap.
