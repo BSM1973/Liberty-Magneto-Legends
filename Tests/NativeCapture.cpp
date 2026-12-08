@@ -6,6 +6,38 @@
 #include <iostream>
 #include <cmath>
 struct MagnetoNativeQA {
+ static int fullState(){
+  MagnetoProcessor source,restored;
+  auto params=source.getParameters();
+  for(int i=0;i<params.size();++i){auto* p=params[i];p->setValueNotifyingHost(float((i%7)+1)/8.f);}
+  juce::MemoryBlock state;source.getStateInformation(state);if(state.getSize()==0)return 110;
+  restored.setStateInformation(state.getData(),int(state.getSize()));
+  auto other=restored.getParameters();if(other.size()!=params.size())return 111;
+  for(int i=0;i<params.size();++i)if(std::abs(params[i]->getValue()-other[i]->getValue())>1.e-5f){std::cerr<<"State mismatch parameter "<<i<<std::endl;return 112;}
+  std::cout<<params.size()<<" native parameter values survived binary project state roundtrip"<<std::endl;
+  return 0;
+ }
+ static int tenPages(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){
+  auto saved=p.parameters.copyState();
+  const char* names[]={"rack","machines","lab","routing","modulation","analyzers","presets","intelligence","history","settings"};
+  std::array<juce::Component*,10> probes{&e.cards[0].machine,&e.machineSearch,&e.labSlot,&e.routeMode,&e.lfoShape,&e.deltaButton,&e.presetLabSlot,&e.advisorSlot,&e.historyModel,&e.settingsAnimations};
+  juce::PNGImageFormat png;
+  int count=0;
+  for(auto size:{std::pair<int,int>{960,600},{1280,800},{1568,986},{1870,1176}}){
+   e.setSize(size.first,size.second);
+   for(int page=0;page<10;page++){
+    if(!e.tabs[size_t(page)].onClick)return 113;
+    e.tabs[size_t(page)].onClick();
+    auto z=magneto::ui::layout(size.first,size.second)[3];juce::Rectangle<int> content(z.x,z.y,z.w,z.h);
+    for(int j=0;j<10;j++){auto* el=probes[size_t(j)];if(el->isVisible()!=(j==page)){std::cerr<<"Page visibility mismatch "<<page+1<<" probe "<<j+1<<std::endl;return 114;}if(j==page){auto b=el->getBounds();if(b.getWidth()<8||b.getHeight()<8||!content.contains(b)){std::cerr<<"Page probe outside content "<<page+1<<" "<<size.first<<"x"<<size.second<<" "<<b.toString()<<std::endl;return 115;}}}
+    for(int j=0;j<10;j++)if(e.tabs[size_t(j)].getToggleState()!=(j==page))return 116;
+    auto image=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);
+    auto file=dir.getChildFile("ten-"+juce::String(names[page])+"-"+juce::String(size.first)+"x"+juce::String(size.second)+".png");file.deleteFile();juce::FileOutputStream stream(file);
+    if(!image.isValid()||!stream.openedOk()||!png.writeImageToStream(image,stream))return 117;stream.flush();++count;
+   }
+  }
+  p.parameters.replaceState(saved);e.tabs[0].onClick();std::cout<<count<<" native page/size navigation captures completed"<<std::endl;return count==40?0:118;
+ }
  static int compact(MagnetoEditor& e){
   for(auto size:{std::pair<int,int>{960,600},{1280,800},{1568,986},{1870,1176}}){
    e.setSize(size.first,size.second);auto zones=magneto::ui::layout(size.first,size.second);
@@ -211,5 +243,7 @@ int main(int argc,char** argv){
  if(int code=MagnetoNativeQA::deltaQA())return code;
  if(int code=MagnetoNativeQA::analyzers(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::intelligence(native,processor,dir))return code;
+ if(int code=MagnetoNativeQA::fullState())return code;
+ if(int code=MagnetoNativeQA::tenPages(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);
 }
