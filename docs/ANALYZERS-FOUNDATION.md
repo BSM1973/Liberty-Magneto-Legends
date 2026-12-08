@@ -1,0 +1,1 @@
+Native analyzer view: four existing RMS/VU readings, block sample peaks, input crest factor and output stereo correlation. Real processing buffer measurements, atomic publication; no FFT, LUFS, true peak or delta yet. Deterministic native sine test with master bypass verifies sample peak, crest and correlation ±1. Not a calibrated professional meter certification.

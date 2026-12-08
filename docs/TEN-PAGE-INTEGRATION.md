@@ -1,0 +1,2 @@
+# v0.1.14.4 — ten-page integration
+Candidate integrates A, B and C after all six workflows passed. Keeps A history, settings, lab and presets; B spectrum, Delta and advisor; C routing and modulation. Native capture workflow requires ten pages and preserves existing regression functions. Final approval requires CI, visual comparison and physical host tests. Magnetic architecture is not a finished tape model.

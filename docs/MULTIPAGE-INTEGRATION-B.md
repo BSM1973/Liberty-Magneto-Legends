@@ -1,0 +1,2 @@
+# Integration B
+Combines native spectrum and smoothed Delta with the transparent signal advisor. Both core tests and native tests are preserved. Other independent modules remain to be integrated. No main promotion.

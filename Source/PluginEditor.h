@@ -5,6 +5,7 @@
 #include "UI/Faceplate.h"
 #include "Rack/VisualProfile.h"
 #include "Rack/History.h"
+#include "Analysis/Advisor.h"
 class MagnetoEditor final : public juce::AudioProcessorEditor, private juce::Timer, private juce::ScrollBar::Listener {
 public:
  explicit MagnetoEditor(MagnetoProcessor&);
@@ -86,6 +87,31 @@ private:
  void applyLabValues(const std::array<float,4>&);
  void captureLab(bool b);void morphLab();void varyLab();
  void layoutPresetLab();void paintPresetLab(juce::Graphics&,juce::Rectangle<int>);
+ juce::TextButton deltaButton{"Delta"};
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> deltaLink;
+ magneto::analysis::Bins spectrumBins{};
+ void layoutAnalyzers();
+ void paintAnalyzers(juce::Graphics&,juce::Rectangle<int>);
+ juce::ComboBox advisorSlot,advisorGoal;
+ juce::TextButton analyzeButton{"Analyser"};
+ std::array<juce::TextButton,3> applyAdvice;
+ magneto::advisor::Advice advice{};
+ void analyzeSignal();void applySuggestion(int);void layoutAdvisor();void paintAdvisor(juce::Graphics&,juce::Rectangle<int>);
+ juce::ComboBox routeMode,routeSlot;
+ juce::TextButton routeActive{"Alimentation"},routeEdit{"Edit"};
+ std::array<juce::Slider,2> routeKnobs,routeGlobal;
+ std::array<std::unique_ptr<Attachment>,2> routeGlobalLinks;
+ std::array<std::unique_ptr<Attachment>,2> routeLinks;
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> routeActiveLink;
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> routeModeLink;
+ void bindRoute();void layoutRoute();void paintRoute(juce::Graphics&,juce::Rectangle<int>);
+ juce::ComboBox lfoShape;
+ std::array<juce::Slider,2> lfoKnobs;
+ std::array<juce::Slider,8> lfoMatrix;
+ std::array<std::unique_ptr<Attachment>,2> lfoLinks;
+ std::array<std::unique_ptr<Attachment>,8> lfoMatrixLinks;
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> lfoShapeLink;
+ void layoutModulation();void paintModulation(juce::Graphics&,juce::Rectangle<int>);
  void showSlotMenu(int slot);
  void showSlotEditor(int slot);
  std::unique_ptr<juce::Component> slotEditorContent;

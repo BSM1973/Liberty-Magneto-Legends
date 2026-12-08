@@ -58,6 +58,42 @@ struct MagnetoNativeQA {
  }
  static int presets(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){auto saved=p.parameters.copyState();e.tabs[6].onClick();e.presetLabSlot.setSelectedId(1,juce::dontSendNotification);e.applyLabValues({0,0,0,20});e.captureLab(false);e.applyLabValues({8,12,-4,80});e.captureLab(true);e.morph.setValue(50,juce::sendNotificationSync);auto v=e.readLabValues();if(std::abs(v[0]-4)>.11f||std::abs(v[1]-6)>.11f||std::abs(v[2]+2)>.11f||std::abs(v[3]-50)>.11f)return 92;e.lockMix.setToggleState(true,juce::dontSendNotification);e.variationIntensity.setValue(100,juce::dontSendNotification);e.varyLab();if(std::abs(e.readLabValues()[3]-50)>.11f)return 93;e.variationIntensity.setValue(0,juce::dontSendNotification);auto before=e.readLabValues();e.varyLab();if(before!=e.readLabValues())return 94;e.setSize(1870,1176);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("presets-1870x1176.png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 95;stream.flush();p.parameters.replaceState(saved);e.tabs[0].onClick();return 0;}
  static int settings(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){auto saved=p.parameters.copyState();e.tabs[9].onClick();e.settingsAnimations.setToggleState(false,juce::sendNotificationSync);if(p.parameters.getRawParameterValue("visual_animations")->load()!=0)return 100;auto pos=e.cards[0].reels.frame().position;e.advanceVisualTransport(1.0);if(e.cards[0].reels.frame().position!=pos)return 101;e.settingsProtection.setToggleState(true,juce::sendNotificationSync);if(p.parameters.getRawParameterValue("master_protect")->load()!=1)return 102;e.setSize(1870,1176);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("settings-1870x1176.png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 103;stream.flush();p.parameters.replaceState(saved);e.tabs[0].onClick();return 0;}
+ static int deltaQA(){
+  MagnetoProcessor p;auto set=[&](juce::String key,float v){auto* a=p.parameters.getParameter(key);a->setValueNotifyingHost(a->convertTo0to1(v));};
+  for(int i=0;i<8;i++)set(MagnetoProcessor::slotId(i,"active"),0);
+  set("monitor_delta",1);p.prepareToPlay(48000,1024);juce::AudioBuffer<float> signal(2,1024);juce::MidiBuffer midi;
+  for(int i=0;i<1024;i++)for(int ch=0;ch<2;ch++)signal.setSample(ch,i,.25f);p.processBlock(signal,midi);if(signal.getMagnitude(0,1024)>1.e-6f)return 88;
+  set("output",6);p.prepareToPlay(48000,1024);for(int i=0;i<1024;i++)for(int ch=0;ch<2;ch++)signal.setSample(ch,i,.25f);p.processBlock(signal,midi);if(std::abs(signal.getSample(0,0)-.25f*(std::pow(10.f,.3f)-1))>.0001f)return 89;
+  return 0;
+ }
+ static int intelligence(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){auto saved=p.parameters.copyState();p.prepareToPlay(48000,480);juce::AudioBuffer<float> signal(2,480);signal.clear();juce::MidiBuffer midi;p.processBlock(signal,midi);e.tabs[7].onClick();e.analyzeSignal();if(e.advice.valid)return 96;for(int i=0;i<480;i++)for(int ch=0;ch<2;ch++)signal.setSample(ch,i,.1f);p.processBlock(signal,midi);e.analyzeSignal();if(!e.advice.valid)return 97;e.applySuggestion(1);if(std::abs(p.parameters.getRawParameterValue(MagnetoProcessor::slotId(0,"drive"))->load()-e.advice.drive[1])>.11f)return 98;e.setSize(1870,1176);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("intelligence-1870x1176.png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 99;stream.flush();p.parameters.replaceState(saved);p.releaseResources();e.tabs[0].onClick();return 0;}
+ static int analyzers(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){
+ auto saved=p.parameters.copyState();auto* active=p.parameters.getParameter("master_active");active->setValueNotifyingHost(0);p.prepareToPlay(48000,480);
+ juce::AudioBuffer<float> signal(2,480);juce::MidiBuffer midi;for(int i=0;i<480;i++){float v=.5f*std::sin(float(i)*juce::MathConstants<float>::twoPi/48.f);signal.setSample(0,i,v);signal.setSample(1,i,v);}p.processBlock(signal,midi);
+ if(std::abs(p.peak(0)-.5f)>.001f||std::abs(p.crest()-3.0103f)>.02f||std::abs(p.stereoCorrelation()-1)>.001f)return 85;
+ for(int i=0;i<480;i++)signal.setSample(1,i,-signal.getSample(0,i));p.processBlock(signal,midi);if(std::abs(p.stereoCorrelation()+1)>.001f)return 86;
+ e.tabs[5].onClick();for(int i=0;i<4;i++)e.vu[size_t(i)]=p.meter(i%2,i>=2);e.setSize(1870,1176);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("analyzers-1870x1176.png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 87;stream.flush();p.parameters.replaceState(saved);p.releaseResources();e.tabs[0].onClick();return 0;
+ }
+ static int modulationAudio(){
+  auto render=[](double sr,int block,int shape,float depth,float route,int slot){
+   MagnetoProcessor p;auto set=[&](juce::String key,float v){auto* param=p.parameters.getParameter(key);param->setValueNotifyingHost(param->convertTo0to1(v));};
+   for(int i=0;i<8;i++){set(MagnetoProcessor::slotId(i,"active"),i==slot?1.f:0.f);set(MagnetoProcessor::slotId(i,"drive"),12);}
+   set("mod_rate",2);set("mod_shape",float(shape));set("mod_depth",depth);set(MagnetoProcessor::slotId(slot,"mod_drive"),route);p.prepareToPlay(sr,block);
+   std::vector<float> out;int total=int(sr*.12);out.reserve(size_t(total));juce::MidiBuffer midi;
+   for(int offset=0;offset<total;offset+=block){int n=juce::jmin(block,total-offset);juce::AudioBuffer<float> buf(2,n);for(int i=0;i<n;i++)for(int ch=0;ch<2;ch++)buf.setSample(ch,i,.8f);p.processBlock(buf,midi);for(int i=0;i<n;i++)out.push_back(buf.getSample(0,i));}
+   return out;
+  };
+  int passed=0;
+  for(double sr:{44100.,48000.,96000.,192000.})for(int shape=0;shape<4;shape++){
+   int slot=(shape+int(sr/1000))%8;auto ref=render(sr,127,shape,0,100,slot);auto muted=render(sr,127,shape,100,0,slot);auto pos=render(sr,127,shape,100,100,slot);auto neg=render(sr,127,shape,100,-100,slot);auto split=render(sr,512,shape,100,100,slot);
+   float effect=0,polarity=0;
+   for(size_t i=0;i<ref.size();i++){if(!std::isfinite(pos[i])||!std::isfinite(neg[i])||std::abs(ref[i]-muted[i])>1.e-6f||std::abs(pos[i]-split[i])>1.e-6f)return 90;effect=std::max(effect,std::abs(pos[i]-ref[i]));polarity=std::max(polarity,std::abs(pos[i]-neg[i]));}
+   if(effect<.001f||polarity<.001f)return 91;++passed;
+  }
+  std::cout<<passed<<" modulation audio cases: neutral routes, audible effect, polarity, block independence passed"<<std::endl;return 0;
+ }
+ static int modulation(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){auto saved=p.parameters.copyState();e.tabs[4].onClick();e.lfoShape.setSelectedId(3,juce::sendNotificationSync);if(p.parameters.getRawParameterValue("mod_shape")->load()!=2)return 80;e.lfoKnobs[1].setValue(50,juce::sendNotificationSync);if(std::abs(p.parameters.getRawParameterValue("mod_depth")->load()-50)>.11f)return 81;for(int i=0;i<8;i++){e.lfoMatrix[size_t(i)].setValue(i%2?-50:50,juce::sendNotificationSync);if(std::abs(p.parameters.getRawParameterValue(MagnetoProcessor::slotId(i,"mod_drive"))->load()-(i%2?-50:50))>.11f)return 82;}e.setSize(1870,1176);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("modulation-1870x1176.png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 83;stream.flush();p.parameters.replaceState(saved);e.tabs[0].onClick();return 0;}
+ static int route(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){auto saved=p.parameters.copyState();e.tabs[3].onClick();e.routeMode.setSelectedId(2,juce::sendNotificationSync);e.routeGlobal[0].setValue(25,juce::sendNotificationSync);e.routeGlobal[1].setValue(-50,juce::sendNotificationSync);if(std::abs(p.parameters.getRawParameterValue("route_direct")->load()-25)>.11f||std::abs(p.parameters.getRawParameterValue("route_balance")->load()+50)>.11f)return 78;if(p.parameters.getRawParameterValue("master_routing")->load()!=1)return 75;e.routeSlot.setSelectedId(8,juce::sendNotificationSync);e.routeKnobs[0].setValue(45,juce::sendNotificationSync);if(std::abs(p.parameters.getRawParameterValue(MagnetoProcessor::slotId(7,"mix"))->load()-45)>.11f)return 76;e.setSize(1870,1176);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("routing-1870x1176.png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 77;stream.flush();p.parameters.replaceState(saved);e.tabs[0].onClick();return 0;}
  static int run(MagnetoEditor& e,MagnetoProcessor& p){
   if(int result=compact(e))return result;
   auto read=[&](int i,const char* key){return p.parameters.getRawParameterValue(MagnetoProcessor::slotId(i,key))->load();};
@@ -169,5 +205,11 @@ int main(int argc,char** argv){
  if(int code=MagnetoNativeQA::lab(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::presets(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::settings(native,processor,dir))return code;
+ if(int code=MagnetoNativeQA::route(native,processor,dir))return code;
+ if(int code=MagnetoNativeQA::modulationAudio())return code;
+ if(int code=MagnetoNativeQA::modulation(native,processor,dir))return code;
+ if(int code=MagnetoNativeQA::deltaQA())return code;
+ if(int code=MagnetoNativeQA::analyzers(native,processor,dir))return code;
+ if(int code=MagnetoNativeQA::intelligence(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);
 }

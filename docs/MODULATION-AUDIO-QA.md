@@ -1,0 +1,1 @@
+16 native processor cases, four sample rates and shapes, zero depth/route equivalence, positive/negative route difference, nonzero audio effect and block partition invariance (127 vs 512). Constant input deliberately isolates drive modulation. No real DAW or endurance certification.
