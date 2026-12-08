@@ -1,0 +1,2 @@
+# v0.1.4.15.4
+Consolidates successful native V7 compact polish (48008787038, 48008787028) and 80-model artwork branch (47974982929, 47974982944). Renderer artwork functions taken from the latter, AnalogLook and native QA retained from V7. Includes artwork CTest, four-size geometry, header icons, eight-slot motion, settled stop, native controls and all 80 contact sheets. Candidate remains QA only; visual approval and real DAW checks pending.

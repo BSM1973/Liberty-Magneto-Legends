@@ -32,28 +32,28 @@ inline juce::Point<float> tangentDown(juce::Point<float> c,float r,juce::Point<f
  auto v=guide-c;float d=std::sqrt(v.x*v.x+v.y*v.y);if(d<=r)return {c.x,c.y+r};float a=std::atan2(v.y,v.x)+(left?1.f:-1.f)*std::acos(r/d);return polar(c,r,a);
 }
 inline void reelPlate(juce::Graphics&g,juce::Rectangle<float> r,transport::Frame f,int variant){
- if(r.getWidth()<20||r.getHeight()<20)return;auto style=rack::profile(variant);auto metal=juce::Colour(style.metal);metallic(g,r,metal.darker(.3f));
+ if(r.getWidth()<20||r.getHeight()<20)return;auto style=rack::profile(variant);auto art=rack::artwork(variant);auto metal=juce::Colour(style.metal);metallic(g,r,metal.darker(.3f));
  float sd=juce::jlimit(3.f,7.f,r.getHeight()*.04f);for(float x:{r.getX()+sd,r.getRight()-sd})for(float y:{r.getY()+sd,r.getBottom()-sd})screw(g,{x,y},sd,metal);
  auto inner=r.reduced(r.getWidth()*.045f,r.getHeight()*.13f);g.setColour(juce::Colour(0xff10191f));g.fillRoundedRectangle(inner,5);g.setColour(metal);g.drawRoundedRectangle(inner,5,1.3f);{juce::Graphics::ScopedSaveState clip(g);g.reduceClipRegion(inner.toNearestInt().reduced(4));g.setColour(juce::Colours::white.withAlpha(.045f));for(int y=int(inner.getY())+4;y<int(inner.getBottom());y+=3)g.drawHorizontalLine(y,inner.getX(),inner.getRight());}
- float radius=juce::jmin(inner.getHeight()*.44f,inner.getWidth()*.185f);auto c1=juce::Point<float>(inner.getX()+inner.getWidth()*.26f,inner.getY()+inner.getHeight()*.44f),c2=juce::Point<float>(inner.getX()+inner.getWidth()*.74f,c1.y);
+ float radius=juce::jmin(inner.getHeight()*.44f,inner.getWidth()*.185f)*art.reelScale;auto c1=juce::Point<float>(inner.getCentreX()-inner.getWidth()*art.spacing,inner.getY()+inner.getHeight()*.44f),c2=juce::Point<float>(inner.getCentreX()+inner.getWidth()*art.spacing,c1.y);
  float r1=radius*.87f*float(f.supply/.133),r2=radius*.87f*float(f.takeup/.133);
  auto guide1=juce::Point<float>(inner.getX()+inner.getWidth()*.34f,inner.getBottom()-5),guide2=juce::Point<float>(inner.getX()+inner.getWidth()*.66f,guide1.y);
  auto left=tangentDown(c1,r1,guide1,true),right=tangentDown(c2,r2,guide2,false);
  juce::Path tape;tape.startNewSubPath(left);tape.lineTo(guide1);tape.lineTo(guide2);tape.lineTo(right);g.setColour(juce::Colour(0xff9e7450));g.strokePath(tape,juce::PathStrokeType(2.f));
  wheel(g,c1,radius,r1,float(f.a),metal,style.spokes,style.perforated);wheel(g,c2,radius,r2,float(f.b),metal,style.spokes,style.perforated);
- for(auto c:{guide1,guide2}){g.setColour(metal.brighter(.6f));g.fillEllipse(juce::Rectangle<float>(6,6).withCentre(c));}
- auto head=juce::Rectangle<float>(inner.getWidth()*.25f,inner.getHeight()*.13f).withCentre({inner.getCentreX(),guide1.y-2});metallic(g,head,metal.darker(.6f));for(int i=0;i<4;i++){auto tooth=juce::Rectangle<float>(head.getWidth()*.09f,head.getHeight()*.62f).withCentre({head.getX()+head.getWidth()*(.17f+.22f*i),head.getCentreY()});g.setGradientFill(juce::ColourGradient(metal.brighter(.8f),tooth.getX(),tooth.getY(),metal.darker(.6f),tooth.getRight(),tooth.getY(),false));g.fillRoundedRectangle(tooth,1.f);}
+ for(auto c:{guide1,guide2}){g.setColour(metal.brighter(.6f));g.fillEllipse(juce::Rectangle<float>(6,6).withCentre(c));}for(int i=2;i<art.guides;i++){auto pt=juce::Point<float>(inner.getCentreX()+(i==2?-1.f:1.f)*inner.getWidth()*.12f,inner.getBottom()-9);screw(g,pt,4,metal);}
+ auto head=juce::Rectangle<float>(inner.getWidth()*art.headWidth,inner.getHeight()*.13f).withCentre({inner.getCentreX(),guide1.y-2});metallic(g,head,metal.darker(.6f));for(int i=0;i<4;i++){auto tooth=juce::Rectangle<float>(head.getWidth()*.09f,head.getHeight()*.62f).withCentre({head.getX()+head.getWidth()*(.17f+.22f*i),head.getCentreY()});g.setGradientFill(juce::ColourGradient(metal.brighter(.8f),tooth.getX(),tooth.getY(),metal.darker(.6f),tooth.getRight(),tooth.getY(),false));g.fillRoundedRectangle(tooth,1.f);}
  auto counter=juce::Rectangle<float>(inner.getWidth()*.15f,inner.getHeight()*.17f).withCentre({inner.getCentreX(),inner.getY()+inner.getHeight()*.26f});g.setColour(juce::Colour(0xff0b1115));g.fillRoundedRectangle(counter,2);g.setColour(juce::Colour(0xffe6ce9e));g.setFont(juce::jlimit(7.f,13.f,counter.getHeight()*.65f));g.drawText(juce::String::formatted("%03d",int(f.position*999)),counter.toNearestInt(),juce::Justification::centred);
  g.setColour(juce::Colour(0xffe6ce9e));g.setFont(juce::jlimit(7.f,12.f,r.getHeight()*.07f));g.drawText("L I B E R T Y",r.withHeight(r.getHeight()*.12f).reduced(12,0).toNearestInt(),juce::Justification::centredLeft);g.drawText(juce::String::formatted("ML / %02d",variant+1),r.withHeight(r.getHeight()*.12f).reduced(12,0).toNearestInt(),juce::Justification::centredRight);auto bottom=r.toNearestInt().removeFromBottom(juce::jmax(9,int(r.getHeight()*.10f))).reduced(8,0);g.setFont(juce::jlimit(6.f,10.f,float(bottom.getHeight())*.70f));g.drawText(juce::String(style.speed,style.speed<2?3:1)+" IPS",bottom,juce::Justification::centredRight);
 }
 inline void faceplate(juce::Graphics&g,juce::Rectangle<float>r,transport::Frame f,int id){
  using rack::Kind;auto p=rack::profile(id);
  if(p.kind==Kind::reel){reelPlate(g,r,f,id);return;}
- auto metal=juce::Colour(p.metal);metallic(g,r,metal.darker(.3f));
+ auto art=rack::artwork(id);auto metal=juce::Colour(p.metal);metallic(g,r,metal.darker(.3f));
  auto q=r.reduced(r.getWidth()*.045f,r.getHeight()*.13f);for(float x:{r.getX()+5,r.getRight()-5})for(float y:{r.getY()+5,r.getBottom()-5})screw(g,{x,y},5,metal);
  g.setColour(juce::Colour(0xff11191e));g.fillRoundedRectangle(q,5);g.setColour(metal);g.drawRoundedRectangle(q,5,1.3f);
- float rad=juce::jmin(q.getHeight()*.33f,q.getWidth()*.12f);
- auto c1=juce::Point<float>(q.getX()+q.getWidth()*.28f,q.getCentreY()),c2=juce::Point<float>(q.getX()+q.getWidth()*.72f,q.getCentreY());
+ float rad=juce::jmin(q.getHeight()*.33f,q.getWidth()*.12f)*art.reelScale;
+ auto c1=juce::Point<float>(q.getCentreX()-q.getWidth()*art.spacing,q.getCentreY()),c2=juce::Point<float>(q.getCentreX()+q.getWidth()*art.spacing,q.getCentreY());
  if(p.kind==Kind::wire||p.kind==Kind::film){
  const bool film=p.kind==Kind::film;float rr=rad*1.1f;
  wheel(g,c1,rr,rr*float(f.supply/.133),float(f.a),metal,film?5:3,film);wheel(g,c2,rr,rr*float(f.takeup/.133),float(f.b),metal,film?5:3,film);
