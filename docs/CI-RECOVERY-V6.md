@@ -1,0 +1,1 @@
+Recovery probe 47902684492 passed all six C++ suites. Compact QA retried independently; native capture artifacts preserved even after test failure. No main promotion or visual approval.
