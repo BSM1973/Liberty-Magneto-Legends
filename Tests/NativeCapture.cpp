@@ -30,6 +30,18 @@ struct MagnetoNativeQA {
   }
   return 0;
  }
+ static int catalog(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){
+  auto saved=p.parameters.copyState();e.page=1;e.showRack();e.machineCategory=-1;e.machineSearch.clear();e.refreshMachines(true);
+  if(e.machineMatches.size()!=80)return 60;
+  for(int category=0;category<10;category++){e.machineCategory=category;e.refreshMachines(true);if(e.machineMatches.size()!=8||e.machineMatches.front()!=category*8)return 61;}
+  e.machineCategory=-1;e.machineSearch.setText("Swiss Studio 800",true);e.refreshMachines(true);if(e.machineMatches.size()!=1||e.machineMatches.front()!=0)return 62;
+  e.machineSearch.setText("no such machine 999",true);e.refreshMachines(true);if(!e.machineMatches.empty())return 63;
+  e.machineSearch.clear();e.refreshMachines(true);e.machineTarget.setSelectedId(8,juce::dontSendNotification);e.loadMachine(9);
+  if(p.parameters.getRawParameterValue(MagnetoProcessor::slotId(7,"model"))->load()!=9||p.parameters.getRawParameterValue(MagnetoProcessor::slotId(7,"active"))->load()!=1)return 64;
+  p.parameters.replaceState(saved);e.machineTarget.setSelectedId(1,juce::dontSendNotification);e.refreshMachines(true);
+  for(auto size:{std::pair<int,int>{1870,1176},{960,600}}){e.setSize(size.first,size.second);auto image=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("machines-"+juce::String(size.first)+"x"+juce::String(size.second)+".png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(image,stream))return 65;stream.flush();}
+  e.page=0;e.showRack();std::cout<<"Catalog search, categories, target loading and two captures passed"<<std::endl;return 0;
+ }
  static int run(MagnetoEditor& e,MagnetoProcessor& p){
   if(int result=compact(e))return result;
   auto read=[&](int i,const char* key){return p.parameters.getRawParameterValue(MagnetoProcessor::slotId(i,key))->load();};
@@ -137,5 +149,6 @@ int main(int argc,char** argv){
   ++rendered;std::cout<<"Catalog model "<<id+1<<" playback pixels "<<changed<<" rewind and stop passed"<<std::endl;
  }
  std::cout<<rendered<<"/80 catalog renderers passed playback, rewind and settled stop"<<std::endl;
+ if(int code=MagnetoNativeQA::catalog(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);
 }

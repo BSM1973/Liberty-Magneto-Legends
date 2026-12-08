@@ -1,0 +1,2 @@
+# Native machine library candidate
+Three columns and two rows with pagination, 10 categories, text search, 8 destination slots, loading sets the model, nominal visual speed and active state, grouped undo checkpoint. Uses existing original procedural artwork and preliminary DSP. History and model-specific sound descriptions not yet implemented. Tests cover categories, search, target loading and two native captures. No certification until CI and screenshots verified.

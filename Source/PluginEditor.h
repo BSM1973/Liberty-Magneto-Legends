@@ -44,6 +44,18 @@ private:
  std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> syncLink;
  double lastTick=0;
  void showRack();
+ juce::TextEditor machineSearch;
+ juce::ComboBox machineTarget;
+ std::array<juce::TextButton,11> machineCategories;
+ std::array<juce::TextButton,6> machineLoad;
+ juce::TextButton machinePrev{"<"},machineNext{">"};
+ std::vector<int> machineMatches;
+ int machineCategory=-1,machinePage=0;
+ void refreshMachines(bool resetPage);
+ void layoutMachines();
+ void paintMachines(juce::Graphics&,juce::Rectangle<int>);
+ juce::Rectangle<int> machineCard(int index) const;
+ void loadMachine(int id);
  void showSlotMenu(int slot);
  void showSlotEditor(int slot);
  std::unique_ptr<juce::Component> slotEditorContent;
