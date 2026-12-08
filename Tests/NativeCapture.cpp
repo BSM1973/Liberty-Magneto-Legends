@@ -31,8 +31,8 @@ struct MagnetoNativeQA {
   return 0;
  }
  static int catalog(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){
-  auto saved=p.parameters.copyState();e.page=1;e.showRack();e.machineCategory=-1;e.machineSearch.clear();e.refreshMachines(true);
-  if(e.machineMatches.size()!=80)return 60;
+  auto saved=p.parameters.copyState();e.tabs[1].onClick();e.machineCategory=-1;e.machineSearch.clear();e.refreshMachines(true);
+  if(e.machineMatches.size()!=80)return 60;e.scrollBarMoved(&e.machineScroll,25);if(e.machinePage!=25||e.machineMatches[size_t(e.machinePage*3+4)]!=79)return 68;e.refreshMachines(true);
   for(int category=0;category<10;category++){e.machineCategory=category;e.refreshMachines(true);if(e.machineMatches.size()!=8||e.machineMatches.front()!=category*8)return 61;}
   e.machineCategory=-1;e.machineSearch.setText("Swiss Studio 800",true);e.refreshMachines(true);if(e.machineMatches.size()!=1||e.machineMatches.front()!=0)return 62;
   e.machineSearch.setText("no such machine 999",true);e.refreshMachines(true);if(!e.machineMatches.empty())return 63;

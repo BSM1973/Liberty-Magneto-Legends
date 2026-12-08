@@ -1,0 +1,1 @@
+Native reference comparison RGB MAE 27.4707/255 at 1870x1176. Vertical row-stepped scrollbar and mouse wheel; six visible cards, three columns. Verify final model accessible, reset filters, selected tab and native screenshots. Continuous pixel scrolling and individual historical descriptions remain open. No main promotion.

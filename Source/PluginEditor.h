@@ -4,12 +4,13 @@
 #include <vector>
 #include "UI/Faceplate.h"
 #include "Rack/VisualProfile.h"
-class MagnetoEditor final : public juce::AudioProcessorEditor, private juce::Timer {
+class MagnetoEditor final : public juce::AudioProcessorEditor, private juce::Timer, private juce::ScrollBar::Listener {
 public:
  explicit MagnetoEditor(MagnetoProcessor&);
  ~MagnetoEditor() override {stopTimer();if(slotEditorCallout)slotEditorCallout->exitModalState(0);slotEditorCallout.reset();slotEditorContent.reset();setLookAndFeel(nullptr);}
  void paint(juce::Graphics&) override;
  void resized() override;
+ void mouseWheelMove(const juce::MouseEvent&,const juce::MouseWheelDetails&) override;
  // Shared message-thread transport step used by the timer and native QA capture.
  void advanceVisualTransport(double seconds);
 private:
@@ -51,6 +52,8 @@ private:
  juce::ComboBox historyModel;
  void paintHistory(juce::Graphics&,juce::Rectangle<int>);
  void openHistory(int id);
+ juce::ScrollBar machineScroll{true};
+ void scrollBarMoved(juce::ScrollBar*,double) override;
  juce::TextButton machinePrev{"<"},machineNext{">"};
  std::vector<int> machineMatches;
  int machineCategory=-1,machinePage=0;
