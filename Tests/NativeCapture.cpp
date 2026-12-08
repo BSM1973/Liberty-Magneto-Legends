@@ -40,7 +40,9 @@ struct MagnetoNativeQA {
   if(p.parameters.getRawParameterValue(MagnetoProcessor::slotId(7,"model"))->load()!=9||p.parameters.getRawParameterValue(MagnetoProcessor::slotId(7,"active"))->load()!=1)return 64;
   p.parameters.replaceState(saved);e.machineTarget.setSelectedId(1,juce::dontSendNotification);e.refreshMachines(true);
   for(auto size:{std::pair<int,int>{1870,1176},{960,600}}){e.setSize(size.first,size.second);auto image=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("machines-"+juce::String(size.first)+"x"+juce::String(size.second)+".png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(image,stream))return 65;stream.flush();}
-  e.page=0;e.showRack();std::cout<<"Catalog search, categories, target loading and two captures passed"<<std::endl;return 0;
+  e.openHistory(9);if(e.page!=8||e.historyModel.getSelectedId()!=10||!e.historyModel.isVisible()||e.machineSearch.isVisible())return 66;
+  e.openHistory(0);e.setSize(1870,1176);auto hist=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto hf=dir.getChildFile("history-1870x1176.png");hf.deleteFile();juce::FileOutputStream hs(hf);juce::PNGImageFormat hp;if(!hs.openedOk()||!hp.writeImageToStream(hist,hs))return 67;hs.flush();
+  e.page=0;e.showRack();std::cout<<"Catalog search, categories, target loading, history link and captures passed"<<std::endl;return 0;
  }
  static int run(MagnetoEditor& e,MagnetoProcessor& p){
   if(int result=compact(e))return result;

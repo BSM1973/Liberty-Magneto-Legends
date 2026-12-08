@@ -47,7 +47,10 @@ private:
  juce::TextEditor machineSearch;
  juce::ComboBox machineTarget;
  std::array<juce::TextButton,11> machineCategories;
- std::array<juce::TextButton,6> machineLoad;
+ std::array<juce::TextButton,6> machineLoad,machineHistory;
+ juce::ComboBox historyModel;
+ void paintHistory(juce::Graphics&,juce::Rectangle<int>);
+ void openHistory(int id);
  juce::TextButton machinePrev{"<"},machineNext{">"};
  std::vector<int> machineMatches;
  int machineCategory=-1,machinePage=0;

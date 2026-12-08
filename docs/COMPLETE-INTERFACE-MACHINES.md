@@ -1,0 +1,2 @@
+# v0.1.5.2
+Consolidate green reference surface with green machine library; add paired Load/History controls and category descriptions. History page is a preliminary catalog metadata view, not completed historical research; Swiss Studio 800 inspiration is based on owner reference. No new audio emulation claims. Pagination remains rather than reference scrolling, pending visual QA. Native captures and history-link regression added. Main unchanged.
