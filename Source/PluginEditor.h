@@ -62,6 +62,10 @@ private:
  void paintMachines(juce::Graphics&,juce::Rectangle<int>);
  juce::Rectangle<int> machineCard(int index) const;
  void loadMachine(int id);
+ juce::TextButton deltaButton{"Delta"};
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> deltaLink;
+ magneto::analysis::Bins spectrumBins{};
+ void layoutAnalyzers();
  void paintAnalyzers(juce::Graphics&,juce::Rectangle<int>);
  void showSlotMenu(int slot);
  void showSlotEditor(int slot);

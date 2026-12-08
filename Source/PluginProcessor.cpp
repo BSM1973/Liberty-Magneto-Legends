@@ -9,7 +9,7 @@ MagnetoProcessor::MagnetoProcessor()
     input = parameters.getRawParameterValue("input");
     output = parameters.getRawParameterValue("output");
     mix = parameters.getRawParameterValue("mix");
-    width = parameters.getRawParameterValue("width");masterActive=parameters.getRawParameterValue("master_active");routing=parameters.getRawParameterValue("master_routing");protection=parameters.getRawParameterValue("master_protect");
+    width = parameters.getRawParameterValue("width");masterActive=parameters.getRawParameterValue("master_active");routing=parameters.getRawParameterValue("master_routing");protection=parameters.getRawParameterValue("master_protect");deltaParam=parameters.getRawParameterValue("monitor_delta");
     for(int i=0;i<8;i++){auto& s=slotDSP[size_t(i)];s.in=parameters.getRawParameterValue(slotId(i,"input"));s.drive=parameters.getRawParameterValue(slotId(i,"drive"));s.out=parameters.getRawParameterValue(slotId(i,"output"));s.wet=parameters.getRawParameterValue(slotId(i,"mix"));s.enabled=parameters.getRawParameterValue(slotId(i,"active"));s.model=parameters.getRawParameterValue(slotId(i,"model"));}
 }
 juce::AudioProcessorValueTreeState::ParameterLayout MagnetoProcessor::layout() {
@@ -31,6 +31,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout MagnetoProcessor::layout() {
     p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"master_active",1},"Master Active",true));
     p.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{"master_routing",1},"Master Routing",0,1,0));
     p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"master_protect",1},"Sample Peak Protection",false));
+    p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"monitor_delta",1},"Delta monitoring",false));
     return p;
 }
 bool MagnetoProcessor::isBusesLayoutSupported(const BusesLayout& b) const {
@@ -38,6 +39,7 @@ bool MagnetoProcessor::isBusesLayoutSupported(const BusesLayout& b) const {
     return (out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo()) && out == b.getMainInputChannelSet();
 }
 void MagnetoProcessor::prepareToPlay(double rate, int) {
+    spectrumCapture.reset();deltaFade.reset(rate,.02);deltaFade.setCurrentAndTargetValue(deltaParam->load());
     inputGain.reset(rate, 0.02); outputGain.reset(rate, 0.02); blend.reset(rate, 0.02); stereoWidth.reset(rate,0.02);activeFade.reset(rate,.02);routingFade.reset(rate,.02);protectionFade.reset(rate,.02);routingFade.setCurrentAndTargetValue(routing->load());protectionFade.setCurrentAndTargetValue(protection->load());activeFade.setCurrentAndTargetValue(masterActive->load());
     inputGain.setCurrentAndTargetValue(magneto::dbToLinear(input->load()));
     outputGain.setCurrentAndTargetValue(magneto::dbToLinear(output->load()));
@@ -58,6 +60,7 @@ void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
     const int channels = juce::jmin(buffer.getNumChannels(), getTotalNumInputChannels());
     double sumIn[2]{}, sumOut[2]{},cross=0;float peaks[2]{},inPeak=0;
     stereoWidth.setTargetValue(width->load()*.01f);activeFade.setTargetValue(masterActive->load());routingFade.setTargetValue(routing->load());protectionFade.setTargetValue(protection->load());
+    deltaFade.setTargetValue(deltaParam->load());
     double slotSum[8][2]{};
     for(auto&s:slotDSP){s.a.setTargetValue(magneto::dbToLinear(s.in->load()));s.b.setTargetValue(s.drive->load());s.c.setTargetValue(magneto::dbToLinear(s.out->load()));s.d.setTargetValue(s.wet->load()*.01f);s.e.setTargetValue(s.enabled->load());}
     auto data = buffer.getArrayOfWritePointers();
@@ -87,7 +90,7 @@ void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
         for(int ch=0;ch<channels;ch++)data[ch][i]=magneto::mix(drySample[ch],data[ch][i],m)*out;
         const float w=stereoWidth.getNextValue();
         if(channels==2){float mid=(data[0][i]+data[1][i])*.5f, side=(data[0][i]-data[1][i])*.5f*w;data[0][i]=mid+side;data[1][i]=mid-side;}
-        float activeNow=activeFade.getNextValue(),protectNow=protectionFade.getNextValue();for(int c=0;c<channels;++c){data[c][i]=magneto::rack::sampleProtect(data[c][i],protectNow);data[c][i]=magneto::mix(drySample[c],data[c][i],activeNow);sumOut[c]+=double(data[c][i])*data[c][i];peaks[c]=std::max(peaks[c],std::abs(data[c][i]));}if(channels==2)cross+=double(data[0][i])*data[1][i];
+        float activeNow=activeFade.getNextValue(),protectNow=protectionFade.getNextValue(),deltaNow=deltaFade.getNextValue();for(int c=0;c<channels;++c){data[c][i]=magneto::rack::sampleProtect(data[c][i],protectNow);data[c][i]=magneto::mix(drySample[c],magneto::analysis::delta(data[c][i],drySample[c],deltaNow),activeNow);sumOut[c]+=double(data[c][i])*data[c][i];peaks[c]=std::max(peaks[c],std::abs(data[c][i]));}if(channels==2)cross+=double(data[0][i])*data[1][i];if(channels>0)spectrumCapture.push(channels==2?.5f*(data[0][i]+data[1][i]):data[0][i]);
     }
     const int n=juce::jmax(1,buffer.getNumSamples());
     if(buffer.getNumSamples()>0){

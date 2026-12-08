@@ -1,0 +1,2 @@
+#include "Analysis/Spectrum.h"
+int main(){using namespace magneto::analysis;Frame f{};for(int i=0;i<N;i++)f[i]=.5f*std::sin(2*pi*32*i/N);auto bins=spectrum(f);if(std::distance(bins.begin(),std::max_element(bins.begin(),bins.end()))!=32||std::abs(bins[32]-.5f)>.001f)return 1;Capture c;c.reset();for(float x:f)c.push(x);Frame got{};if(!c.snapshot(got)||got!=f)return 2;if(delta(.4f,.4f,1)!=0||delta(.4f,.3f,0)!=.4f)return 3;return 0;}

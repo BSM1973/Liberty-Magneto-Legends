@@ -1,7 +1,7 @@
 name: MAGNETO native rack capture
 on:
   push:
-    branches: ['qa/v0.1.9.1-native-analyzers']
+    branches: ['qa/v0.1.9.3-spectrum-delta']
   workflow_dispatch:
 permissions:
   contents: read

@@ -2,6 +2,7 @@
 #include <JuceHeader.h>
 #include <array>
 #include "Transport/HostSync.h"
+#include "Analysis/Spectrum.h"
 class MagnetoProcessor final : public juce::AudioProcessor {
 public:
     MagnetoProcessor();
@@ -32,7 +33,11 @@ public:
     float peak(int channel) const noexcept{return outputPeak[channel].load(std::memory_order_relaxed);}
     float crest() const noexcept{return crestDb.load(std::memory_order_relaxed);}
     float stereoCorrelation() const noexcept{return correlation.load(std::memory_order_relaxed);}
+    bool spectrumFrame(magneto::analysis::Frame& f) const noexcept{return spectrumCapture.snapshot(f);}
 private:
+    magneto::analysis::Capture spectrumCapture;
+    std::atomic<float>* deltaParam=nullptr;
+    juce::SmoothedValue<float> deltaFade;
     std::atomic<float> outputPeak[2]{},crestDb{0},correlation{0};
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     std::atomic<float>* input = nullptr;
