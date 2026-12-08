@@ -1,0 +1,2 @@
+# Lock candidate review
+Reference original 1870x1176. Baseline 99bc6e4 RGB MAE 29.3251447549; rack lock 72694d5 29.0589569161; V5 29.3337475899; V1 33.9638655462. Native artifacts 16152169679 and 16154390220. The rack-lock candidate is retained as parent; no graphic approval. New surface candidate darkens the metal, adds inner rim and counter borders, adjusts reel proportions and panel texture. Candidate must pass unchanged motion/commands/geometry tests and be compared visually. Original reference remains outside the public repository.

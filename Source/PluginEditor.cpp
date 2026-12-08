@@ -7,8 +7,8 @@ const char* categories[]={"MULTIPISTES PROFESSIONNELS","MAGNÉTOPHONES DE MASTER
 const char* names[]={"RACK","MACHINES","LABO BANDE","ROUTAGE","MODULATION","ANALYSEURS","LABO PRESETS","INTELLIGENCE","HISTOIRE & SON","RÉGLAGES"};
 juce::Rectangle<int> rect(magneto::ui::Rect q){return {q.x,q.y,q.w,q.h};}
 void panel(juce::Graphics& g,juce::Rectangle<int> r){
- auto f=r.toFloat();g.setGradientFill(juce::ColourGradient(juce::Colour(0xff26364a),f.getX(),f.getY(),navy,f.getX(),f.getBottom(),false));g.fillRoundedRectangle(f,4);
- {juce::Graphics::ScopedSaveState keep(g);g.reduceClipRegion(r.reduced(3));g.setColour(juce::Colours::white.withAlpha(.032f));for(int y=r.getY()+3;y<r.getBottom();y+=4)g.drawHorizontalLine(y,float(r.getX()),float(r.getRight()));}
+ auto f=r.toFloat();g.setGradientFill(juce::ColourGradient(juce::Colour(0xff233040),f.getX(),f.getY(),navy,f.getX(),f.getBottom(),false));g.fillRoundedRectangle(f,4);
+ {juce::Graphics::ScopedSaveState keep(g);g.reduceClipRegion(r.reduced(3));g.setColour(juce::Colours::white.withAlpha(.032f));for(int y=r.getY()+3;y<r.getBottom();y+=3)g.drawHorizontalLine(y,float(r.getX()),float(r.getRight()));}
  g.setColour(gold.withAlpha(.75f));g.drawRoundedRectangle(f.reduced(.5f),4,1);if(r.getWidth()>30&&r.getHeight()>20){g.setColour(gold.withAlpha(.25f));g.drawRoundedRectangle(f.reduced(3),3,.7f);}
 }
 void vuMeter(juce::Graphics&g,juce::Rectangle<float> r,float val){
@@ -87,7 +87,7 @@ void MagnetoEditor::paint(juce::Graphics&g){
  g.setColour(gold);auto text=header.reduced(12,6);text=text.removeFromLeft(int(text.getWidth()*.43f));
  auto mark=text.removeFromLeft(juce::jmax(34,int(header.getHeight()*.73f))).toFloat().reduced(5);float d=juce::jmin(mark.getWidth(),mark.getHeight())*.84f;auto logo=juce::Rectangle<float>(d,d).withCentre(mark.getCentre());juce::Path diamond;diamond.startNewSubPath(logo.getCentreX(),logo.getY());diamond.lineTo(logo.getRight(),logo.getCentreY());diamond.lineTo(logo.getCentreX(),logo.getBottom());diamond.lineTo(logo.getX(),logo.getCentreY());diamond.closeSubPath();g.strokePath(diamond,juce::PathStrokeType(1.f));g.setFont(juce::Font(juce::FontOptions("Georgia",d*.68f,juce::Font::plain)));g.drawText("L",logo.toNearestInt(),juce::Justification::centred);
  g.setFont(juce::Font(juce::FontOptions(juce::Font::getDefaultSansSerifFontName(),juce::jlimit(9.f,14.f,float(header.getHeight())*.12f),juce::Font::bold)));g.drawText("LIBERTY MUSIC SOFTWARE",text.removeFromTop(17),juce::Justification::centredLeft);
- g.setFont(juce::Font(juce::FontOptions("Georgia",juce::jlimit(15.f,42.f,float(header.getHeight())*.40f),juce::Font::bold)));g.drawText("MAGNETO LEGENDS",text.removeFromTop(juce::jmax(20,text.getHeight()-17)),juce::Justification::centredLeft);
+ g.setFont(juce::Font(juce::FontOptions("Georgia",juce::jlimit(15.f,42.f,float(header.getHeight())*.40f),juce::Font::plain)));g.drawText("MAGNETO LEGENDS",text.removeFromTop(juce::jmax(20,text.getHeight()-17)),juce::Justification::centredLeft);
  g.setFont(juce::Font(juce::FontOptions("Georgia",juce::jlimit(9.f,16.f,float(header.getHeight())*.16f),juce::Font::italic)));g.drawText("Vintage Soul. Modern Power.",text,juce::Justification::centredLeft);
  g.setFont(juce::Font(juce::FontOptions(juce::Font::getDefaultSansSerifFontName(),juce::jlimit(9.f,13.f,float(header.getHeight())*.13f),juce::Font::bold)));auto label=header.withTrimmedLeft(int(header.getWidth()*.45f)).reduced(3);g.drawText(juce::String::fromUTF8("PRÉRÉGLAGE GLOBAL"),label.removeFromTop(19),juce::Justification::centredLeft);
  g.setFont(juce::Font(juce::FontOptions(juce::Font::getDefaultSansSerifFontName(),juce::jlimit(9.f,14.f,float(a[2].h)*.36f),juce::Font::bold)));g.drawText(juce::String::fromUTF8(page==0?"RACK MAGNÉTIQUE":names[page])+juce::String::fromUTF8("   |   80 MACHINES   |   8 EMPLACEMENTS   |   DSP PROVISOIRE"),rect(a[2]).withTrimmedRight(300),juce::Justification::centredLeft);
