@@ -1,0 +1,1 @@
+Ten proposed magnetic parameter descriptors, ranges, units and defaults; C++ uniqueness and range tests. Not registered as automatable parameters until corresponding DSP is implemented. Formulation, width and EQ enum placeholders internal only. Extended lab tests check gain, drive, output, mix, speed and active across eight slots. No claim of magnetic modelling.
