@@ -1,0 +1,2 @@
+# v0.1.6.1
+Independent QA branch from green v0.1.5.1. Native tape lab page: selected slot, current model, animated faceplate, input/drive/output/mix parameter attachments, visual speed, active and catalog replacement. Existing provisional DSP only; no simulated controls for bias, tape formulas, hysteresis or EQ. The current processor has assigned model IDs in all eight slots, not a true empty-slot state. Native QA checks all eight attachments and two screenshots. Reference fidelity and audio model work remain open.

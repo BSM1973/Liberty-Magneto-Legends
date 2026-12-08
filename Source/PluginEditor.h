@@ -56,6 +56,16 @@ private:
  void paintMachines(juce::Graphics&,juce::Rectangle<int>);
  juce::Rectangle<int> machineCard(int index) const;
  void loadMachine(int id);
+ juce::ComboBox labSlot,labSpeed;
+ juce::TextButton labActive{"ACTIF"},labReplace{"Remplacer"};
+ std::array<juce::Slider,4> labKnobs;
+ std::array<juce::Label,4> labLabels;
+ std::array<std::unique_ptr<Attachment>,4> labLinks;
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> labSpeedLink;
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> labActiveLink;
+ void bindLab();
+ void layoutLab();
+ void paintLab(juce::Graphics&,juce::Rectangle<int>);
  void showSlotMenu(int slot);
  void showSlotEditor(int slot);
  std::unique_ptr<juce::Component> slotEditorContent;
