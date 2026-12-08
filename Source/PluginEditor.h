@@ -67,6 +67,13 @@ private:
  std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> routeActiveLink;
  std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> routeModeLink;
  void bindRoute();void layoutRoute();void paintRoute(juce::Graphics&,juce::Rectangle<int>);
+ juce::ComboBox lfoShape;
+ std::array<juce::Slider,2> lfoKnobs;
+ std::array<juce::Slider,8> lfoMatrix;
+ std::array<std::unique_ptr<Attachment>,2> lfoLinks;
+ std::array<std::unique_ptr<Attachment>,8> lfoMatrixLinks;
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> lfoShapeLink;
+ void layoutModulation();void paintModulation(juce::Graphics&,juce::Rectangle<int>);
  void showSlotMenu(int slot);
  void showSlotEditor(int slot);
  std::unique_ptr<juce::Component> slotEditorContent;

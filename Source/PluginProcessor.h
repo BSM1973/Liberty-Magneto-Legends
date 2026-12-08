@@ -2,6 +2,7 @@
 #include <JuceHeader.h>
 #include <array>
 #include "Transport/HostSync.h"
+#include "Modulation/LFO.h"
 class MagnetoProcessor final : public juce::AudioProcessor {
 public:
     MagnetoProcessor();
@@ -40,6 +41,11 @@ private:
     juce::SmoothedValue<float> activeFade, routingFade, protectionFade,balanceFade,directFade;
     struct SlotDSP {std::atomic<float>* in=nullptr,* drive=nullptr,* out=nullptr,* wet=nullptr,* enabled=nullptr,* model=nullptr;juce::SmoothedValue<float> a,b,c,d,e;};
     std::array<SlotDSP,8> slotDSP;
+    magneto::mod::LFO lfo;
+    std::atomic<float>* modRate=nullptr,*modDepth=nullptr,*modShape=nullptr;
+    std::array<std::atomic<float>*,8> modRoutes{};
+    juce::SmoothedValue<float> modRateSmooth,modDepthSmooth,modWaveSmooth;
+    std::array<juce::SmoothedValue<float>,8> modRouteSmooth;
     std::atomic<float> slotLevels[8][2]{};
 
     juce::SmoothedValue<float> inputGain, outputGain, blend, stereoWidth;

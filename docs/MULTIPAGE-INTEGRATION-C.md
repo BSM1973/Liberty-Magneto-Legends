@@ -1,0 +1,2 @@
+# Integration C
+Routing and modulation validated independently, now integrated in one candidate. Original routing and modulation tests retained; native evidence for both pages required. No claim of combined validation before CI.
