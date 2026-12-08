@@ -44,6 +44,13 @@ struct MagnetoNativeQA {
   e.openHistory(0);e.setSize(1870,1176);auto hist=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto hf=dir.getChildFile("history-1870x1176.png");hf.deleteFile();juce::FileOutputStream hs(hf);juce::PNGImageFormat hp;if(!hs.openedOk()||!hp.writeImageToStream(hist,hs))return 67;hs.flush();
   e.page=0;e.showRack();std::cout<<"Catalog search, categories, target loading, history link and captures passed"<<std::endl;return 0;
  }
+ static int analyzers(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){
+ auto saved=p.parameters.copyState();auto* active=p.parameters.getParameter("master_active");active->setValueNotifyingHost(0);p.prepareToPlay(48000,480);
+ juce::AudioBuffer<float> signal(2,480);juce::MidiBuffer midi;for(int i=0;i<480;i++){float v=.5f*std::sin(float(i)*juce::MathConstants<float>::twoPi/48.f);signal.setSample(0,i,v);signal.setSample(1,i,v);}p.processBlock(signal,midi);
+ if(std::abs(p.peak(0)-.5f)>.001f||std::abs(p.crest()-3.0103f)>.02f||std::abs(p.stereoCorrelation()-1)>.001f)return 85;
+ for(int i=0;i<480;i++)signal.setSample(1,i,-signal.getSample(0,i));p.processBlock(signal,midi);if(std::abs(p.stereoCorrelation()+1)>.001f)return 86;
+ e.tabs[5].onClick();for(int i=0;i<4;i++)e.vu[size_t(i)]=p.meter(i%2,i>=2);e.setSize(1870,1176);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("analyzers-1870x1176.png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 87;stream.flush();p.parameters.replaceState(saved);p.releaseResources();e.tabs[0].onClick();return 0;
+ }
  static int run(MagnetoEditor& e,MagnetoProcessor& p){
   if(int result=compact(e))return result;
   auto read=[&](int i,const char* key){return p.parameters.getRawParameterValue(MagnetoProcessor::slotId(i,key))->load();};
@@ -152,5 +159,6 @@ int main(int argc,char** argv){
  }
  std::cout<<rendered<<"/80 catalog renderers passed playback, rewind and settled stop"<<std::endl;
  if(int code=MagnetoNativeQA::catalog(native,processor,dir))return code;
+ if(int code=MagnetoNativeQA::analyzers(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);
 }

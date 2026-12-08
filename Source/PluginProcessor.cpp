@@ -42,7 +42,7 @@ void MagnetoProcessor::prepareToPlay(double rate, int) {
     inputGain.setCurrentAndTargetValue(magneto::dbToLinear(input->load()));
     outputGain.setCurrentAndTargetValue(magneto::dbToLinear(output->load()));
     blend.setCurrentAndTargetValue(mix->load()*0.01f); stereoWidth.setCurrentAndTargetValue(width->load()*.01f);
-    for(int c=0;c<2;++c){inputMeter[c].store(0);outputMeter[c].store(0);}
+    for(int c=0;c<2;++c){inputMeter[c].store(0);outputMeter[c].store(0);outputPeak[c].store(0);}crestDb.store(0);correlation.store(0);
     for(int i=0;i<8;i++){auto&s=slotDSP[size_t(i)];for(auto* p:{&s.a,&s.b,&s.c,&s.d,&s.e})p->reset(rate,.02);s.a.setCurrentAndTargetValue(magneto::dbToLinear(s.in->load()));s.b.setCurrentAndTargetValue(s.drive->load());s.c.setCurrentAndTargetValue(magneto::dbToLinear(s.out->load()));s.d.setCurrentAndTargetValue(s.wet->load()*.01f);s.e.setCurrentAndTargetValue(s.enabled->load());slotLevels[i][0].store(0);slotLevels[i][1].store(0);}
 }
 void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
@@ -56,7 +56,7 @@ void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
     outputGain.setTargetValue(magneto::dbToLinear(output->load()));
     blend.setTargetValue(mix->load()*0.01f);
     const int channels = juce::jmin(buffer.getNumChannels(), getTotalNumInputChannels());
-    double sumIn[2]{}, sumOut[2]{};
+    double sumIn[2]{}, sumOut[2]{},cross=0;float peaks[2]{},inPeak=0;
     stereoWidth.setTargetValue(width->load()*.01f);activeFade.setTargetValue(masterActive->load());routingFade.setTargetValue(routing->load());protectionFade.setTargetValue(protection->load());
     double slotSum[8][2]{};
     for(auto&s:slotDSP){s.a.setTargetValue(magneto::dbToLinear(s.in->load()));s.b.setTargetValue(s.drive->load());s.c.setTargetValue(magneto::dbToLinear(s.out->load()));s.d.setTargetValue(s.wet->load()*.01f);s.e.setTargetValue(s.enabled->load());}
@@ -66,7 +66,7 @@ void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
         float drySample[2]{};
         for (int c=0; c<channels; ++c) {
             const float dry=data[c][i];drySample[c]=dry;
-            sumIn[c]+=double(dry)*dry;
+            sumIn[c]+=double(dry)*dry;inPeak=std::max(inPeak,std::abs(dry));
             data[c][i]=dry*in;
         }
         const float route=routingFade.getNextValue();
@@ -87,9 +87,16 @@ void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
         for(int ch=0;ch<channels;ch++)data[ch][i]=magneto::mix(drySample[ch],data[ch][i],m)*out;
         const float w=stereoWidth.getNextValue();
         if(channels==2){float mid=(data[0][i]+data[1][i])*.5f, side=(data[0][i]-data[1][i])*.5f*w;data[0][i]=mid+side;data[1][i]=mid-side;}
-        float activeNow=activeFade.getNextValue(),protectNow=protectionFade.getNextValue();for(int c=0;c<channels;++c){data[c][i]=magneto::rack::sampleProtect(data[c][i],protectNow);data[c][i]=magneto::mix(drySample[c],data[c][i],activeNow);sumOut[c]+=double(data[c][i])*data[c][i];}
+        float activeNow=activeFade.getNextValue(),protectNow=protectionFade.getNextValue();for(int c=0;c<channels;++c){data[c][i]=magneto::rack::sampleProtect(data[c][i],protectNow);data[c][i]=magneto::mix(drySample[c],data[c][i],activeNow);sumOut[c]+=double(data[c][i])*data[c][i];peaks[c]=std::max(peaks[c],std::abs(data[c][i]));}if(channels==2)cross+=double(data[0][i])*data[1][i];
     }
     const int n=juce::jmax(1,buffer.getNumSamples());
+    if(buffer.getNumSamples()>0){
+      const double rms=std::sqrt((sumIn[0]+sumIn[1])/(double(n)*juce::jmax(1,channels)));
+      crestDb.store(rms>1.e-12?float(20*std::log10(std::max(1.,double(inPeak)/rms))):0.f,std::memory_order_relaxed);
+      const double den=std::sqrt(sumOut[0]*sumOut[1]);
+      correlation.store(channels==2&&den>1.e-20?float(juce::jlimit(-1.,1.,cross/den)):0.f,std::memory_order_relaxed);
+      for(int ch=0;ch<2;ch++)outputPeak[ch].store(peaks[ch],std::memory_order_relaxed);
+    }
     for(int j=0;j<8;j++)for(int k=0;k<2;k++)slotLevels[j][k].store(float(std::sqrt(slotSum[j][k]/(double(n)*juce::jmax(1,channels)))),std::memory_order_relaxed);
     for(int c=0;c<2;++c){inputMeter[c].store(float(std::sqrt(sumIn[c]/n)),std::memory_order_relaxed);outputMeter[c].store(float(std::sqrt(sumOut[c]/n)),std::memory_order_relaxed);}
 }

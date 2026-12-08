@@ -29,7 +29,11 @@ public:
     float slotMeter(int slot,bool post) const noexcept {return slotLevels[slot][post?1:0].load(std::memory_order_relaxed);}
     static juce::String slotId(int slot,const char* key){return "slot"+juce::String(slot+1)+"_"+key;}
     float meter(int channel, bool post) const noexcept { return (post ? outputMeter[channel] : inputMeter[channel]).load(std::memory_order_relaxed); }
+    float peak(int channel) const noexcept{return outputPeak[channel].load(std::memory_order_relaxed);}
+    float crest() const noexcept{return crestDb.load(std::memory_order_relaxed);}
+    float stereoCorrelation() const noexcept{return correlation.load(std::memory_order_relaxed);}
 private:
+    std::atomic<float> outputPeak[2]{},crestDb{0},correlation{0};
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     std::atomic<float>* input = nullptr;
     std::atomic<float>* output = nullptr;

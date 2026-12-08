@@ -62,6 +62,7 @@ private:
  void paintMachines(juce::Graphics&,juce::Rectangle<int>);
  juce::Rectangle<int> machineCard(int index) const;
  void loadMachine(int id);
+ void paintAnalyzers(juce::Graphics&,juce::Rectangle<int>);
  void showSlotMenu(int slot);
  void showSlotEditor(int slot);
  std::unique_ptr<juce::Component> slotEditorContent;
