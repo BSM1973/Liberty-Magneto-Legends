@@ -17,6 +17,15 @@ struct MagnetoNativeQA {
    }
    for(auto* b:{&e.rewind,&e.stop,&e.play,&e.pause,&e.fast})if(int(b->getProperties().getWithDefault("transportIcon",0))==0)return 33;
    for(auto* b:{&e.searchPreset,&e.favourite,&e.undo,&e.redo})if(int(b->getProperties().getWithDefault("transportIcon",0))<7)return 34;
+   auto checkBand=[&](int band,const std::vector<juce::Component*>& controls){
+     auto z=zones[size_t(band)];juce::Rectangle<int> area(z.x,z.y,z.w,z.h);
+     for(size_t j=0;j<controls.size();j++){auto b=controls[j]->getBounds();if(b.getWidth()<8||b.getHeight()<8||!area.contains(b)){std::cerr<<"Permanent band "<<band<<" control "<<j<<" bounds failure "<<size.first<<"x"<<size.second<<std::endl;return false;}for(size_t k=0;k<j;k++)if(b.intersects(controls[k]->getBounds())){std::cerr<<"Permanent band "<<band<<" overlap "<<j<<"/"<<k<<std::endl;return false;}}return true;
+   };
+   if(!checkBand(0,{&e.prevPreset,&e.preset,&e.nextPreset,&e.searchPreset,&e.savePreset,&e.favourite,&e.ab,&e.copyAB,&e.undo,&e.redo,&e.active,&e.presetSearch}))return 35;
+   std::vector<juce::Component*> tabs;for(auto& t:e.tabs)tabs.push_back(&t);if(!checkBand(1,tabs))return 36;
+   if(!checkBand(2,{&e.rewind,&e.stop,&e.play,&e.pause,&e.fast,&e.hostSync}))return 37;
+   std::vector<juce::Component*> master{&e.masterRouting,&e.protect};for(auto& k:e.knobs)master.push_back(&k);for(auto& l:e.labels)master.push_back(&l);if(!checkBand(4,master))return 38;
+   std::cout<<"38 permanent controls checked at "<<size.first<<"x"<<size.second<<std::endl;
    std::cout<<"Native rack bounds and header icon configuration "<<size.first<<"x"<<size.second<<" passed"<<std::endl;
   }
   return 0;

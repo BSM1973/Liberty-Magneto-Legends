@@ -89,8 +89,18 @@ inline void faceplate(juce::Graphics&g,juce::Rectangle<float>r,transport::Frame 
 class AnalogLook final:public juce::LookAndFeel_V4{
 public:
  AnalogLook(){setColour(juce::ComboBox::backgroundColourId,juce::Colour(0xff152131));setColour(juce::ComboBox::outlineColourId,juce::Colour(0xff8e744b));setColour(juce::ComboBox::textColourId,juce::Colour(0xfff4ead6));setColour(juce::TextButton::buttonColourId,juce::Colour(0xff192434));setColour(juce::TextButton::buttonOnColourId,juce::Colour(0xff685134));setColour(juce::TextButton::textColourOffId,juce::Colour(0xfff4ead6));setColour(juce::TextButton::textColourOnId,juce::Colour(0xfff4ead6));}
+ void drawButtonBackground(juce::Graphics& g,juce::Button& b,const juce::Colour& base,bool hovered,bool down) override {
+   auto r=b.getLocalBounds().toFloat().reduced(.6f);if(r.isEmpty())return;
+   bool on=b.getToggleState();bool nav=bool(b.getProperties().getWithDefault("navTab",false));
+   auto top=on?juce::Colour(0xff624c32):base.brighter(.22f);auto bottom=on?juce::Colour(0xff30271f):base.darker(.38f);
+   if(hovered){top=top.brighter(.13f);bottom=bottom.brighter(.08f);}if(down){top=top.darker(.22f);bottom=bottom.darker(.15f);}
+   juce::ColourGradient gradient(top,r.getX(),r.getY(),bottom,r.getX(),r.getBottom(),false);
+   g.setGradientFill(gradient);g.fillRoundedRectangle(r,4.f);
+   g.setColour(juce::Colour(0xffb6975c).withAlpha(on?.95f:.48f));g.drawRoundedRectangle(r,4.f,1.f);
+   if(on&&nav){g.setColour(juce::Colour(0xffdfbc7d));g.fillRoundedRectangle(r.removeFromBottom(2.4f).reduced(2.f,0.f),1.2f);}
+ }
  juce::Font getTextButtonFont(juce::TextButton& b,int height) override {
-   return juce::Font(juce::FontOptions(juce::jlimit(8.f,14.f,float(height)*.53f),juce::Font::plain));
+   return juce::Font(juce::FontOptions(juce::jlimit(8.f,14.f,float(height)*.53f),bool(b.getProperties().getWithDefault("navTab",false))?juce::Font::bold:juce::Font::plain));
  }
  juce::Label* createSliderTextBox(juce::Slider& s) override {
    auto* l=juce::LookAndFeel_V4::createSliderTextBox(s);
@@ -99,7 +109,7 @@ public:
  }
  void drawButtonText(juce::Graphics&g,juce::TextButton&b,bool highlighted,bool down) override {
    int icon=int(b.getProperties().getWithDefault("transportIcon",0));
-   if(!icon){g.setColour(b.findColour(b.getToggleState()?juce::TextButton::textColourOnId:juce::TextButton::textColourOffId).withMultipliedAlpha(b.isEnabled()?1.f:.45f));g.setFont(getTextButtonFont(b,b.getHeight()));g.drawFittedText(b.getButtonText(),b.getLocalBounds().reduced(3,1),juce::Justification::centred,1,.55f);return;}
+   if(!icon){g.setColour(b.findColour(b.getToggleState()?juce::TextButton::textColourOnId:juce::TextButton::textColourOffId).withMultipliedAlpha(b.isEnabled()?1.f:.45f));g.setFont(getTextButtonFont(b,b.getHeight()));auto text=b.getLocalBounds().reduced(3,1);if(bool(b.getProperties().getWithDefault("statusLight",false))){auto led=text.removeFromLeft(juce::jmin(10,text.getWidth()/5)).toFloat();float d=juce::jlimit(3.f,6.f,led.getWidth()*.65f);g.setColour(b.getToggleState()?juce::Colour(0xffefb75c):juce::Colour(0xff59472c));g.fillEllipse(juce::Rectangle<float>(d,d).withCentre(led.getCentre()));g.setColour(b.findColour(b.getToggleState()?juce::TextButton::textColourOnId:juce::TextButton::textColourOffId));}g.drawFittedText(b.getButtonText(),text,juce::Justification::centred,1,.55f);return;}
    auto r=b.getLocalBounds().toFloat();float d=juce::jmin(r.getWidth(),r.getHeight())*.40f;auto centre=r.getCentre();g.setColour(juce::Colour(0xffead9b5).withMultipliedAlpha(b.isEnabled()?1.f:.45f));
    auto triangle=[&](float x,float direction){juce::Path p;p.startNewSubPath(x-direction*d*.36f,centre.y-d*.50f);p.lineTo(x+direction*d*.42f,centre.y);p.lineTo(x-direction*d*.36f,centre.y+d*.50f);p.closeSubPath();g.fillPath(p);};
    if(icon==1||icon==5){float dir=icon==1?-1.f:1.f;triangle(centre.x-d*.37f,dir);triangle(centre.x+d*.37f,dir);}
