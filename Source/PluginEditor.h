@@ -72,6 +72,16 @@ private:
  void bindLab();
  void layoutLab();
  void paintLab(juce::Graphics&,juce::Rectangle<int>);
+ juce::ComboBox presetLabSlot;
+ juce::TextButton captureA{"Capturer A"},captureB{"Capturer B"},listenA{"Écouter A"},listenB{"Écouter B"},variation{"Générer une variation"};
+ juce::ToggleButton lockMix{"Verrouiller le mélange"};
+ juce::Slider morph,variationIntensity;
+ std::array<float,4> labA{},labB{};
+ bool hasLabA=false,hasLabB=false;
+ std::array<float,4> readLabValues() const;
+ void applyLabValues(const std::array<float,4>&);
+ void captureLab(bool b);void morphLab();void varyLab();
+ void layoutPresetLab();void paintPresetLab(juce::Graphics&,juce::Rectangle<int>);
  void showSlotMenu(int slot);
  void showSlotEditor(int slot);
  std::unique_ptr<juce::Component> slotEditorContent;

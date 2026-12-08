@@ -1,0 +1,1 @@
+Per-slot four continuous parameter capture A/B, linear interpolation, bounded random variation, mix lock and zero intensity identity. Model, speed, active and topology unchanged. Snapshots are editor-local and reset on slot change; 400 factory presets and named user bank not yet delivered. Native regression and capture.
