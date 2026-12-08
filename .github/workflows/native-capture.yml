@@ -1,7 +1,7 @@
 name: MAGNETO native rack capture
 on:
   push:
-    branches: ['qa/v0.1.8.4-native-modulation']
+    branches: ['qa/v0.1.8.5-modulation-audio-qa']
   workflow_dispatch:
 permissions:
   contents: read
