@@ -1,0 +1,2 @@
+# V6 native CI recovery
+Recovery probe c6ec94b, run 47902684492: Ubuntu runner started and all six C++ CTest suites passed, including 80 unique artwork profiles. Previous native runs failed at startup, with no jobs; exact infrastructure cause unconfirmed. This branch is retried independently, without promoting main. Native evidence upload now runs even after a failed qualification, so available screenshots can be inspected. A green native capture still requires the executable to succeed; missing images must be checked before approval.
