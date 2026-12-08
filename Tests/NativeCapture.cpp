@@ -51,6 +51,7 @@ struct MagnetoNativeQA {
  for(int i=0;i<480;i++)signal.setSample(1,i,-signal.getSample(0,i));p.processBlock(signal,midi);if(std::abs(p.stereoCorrelation()+1)>.001f)return 86;
  e.tabs[5].onClick();for(int i=0;i<4;i++)e.vu[size_t(i)]=p.meter(i%2,i>=2);e.setSize(1870,1176);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("analyzers-1870x1176.png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 87;stream.flush();p.parameters.replaceState(saved);p.releaseResources();e.tabs[0].onClick();return 0;
  }
+ static int intelligence(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){auto saved=p.parameters.copyState();p.prepareToPlay(48000,480);juce::AudioBuffer<float> signal(2,480);signal.clear();juce::MidiBuffer midi;p.processBlock(signal,midi);e.tabs[7].onClick();e.analyzeSignal();if(e.advice.valid)return 96;for(int i=0;i<480;i++)for(int ch=0;ch<2;ch++)signal.setSample(ch,i,.1f);p.processBlock(signal,midi);e.analyzeSignal();if(!e.advice.valid)return 97;e.applySuggestion(1);if(std::abs(p.parameters.getRawParameterValue(MagnetoProcessor::slotId(0,"drive"))->load()-e.advice.drive[1])>.11f)return 98;e.setSize(1870,1176);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("intelligence-1870x1176.png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 99;stream.flush();p.parameters.replaceState(saved);p.releaseResources();e.tabs[0].onClick();return 0;}
  static int run(MagnetoEditor& e,MagnetoProcessor& p){
   if(int result=compact(e))return result;
   auto read=[&](int i,const char* key){return p.parameters.getRawParameterValue(MagnetoProcessor::slotId(i,key))->load();};
@@ -160,5 +161,6 @@ int main(int argc,char** argv){
  std::cout<<rendered<<"/80 catalog renderers passed playback, rewind and settled stop"<<std::endl;
  if(int code=MagnetoNativeQA::catalog(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::analyzers(native,processor,dir))return code;
+ if(int code=MagnetoNativeQA::intelligence(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);
 }

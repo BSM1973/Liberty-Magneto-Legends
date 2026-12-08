@@ -4,6 +4,7 @@
 #include <vector>
 #include "UI/Faceplate.h"
 #include "Rack/VisualProfile.h"
+#include "Analysis/Advisor.h"
 class MagnetoEditor final : public juce::AudioProcessorEditor, private juce::Timer, private juce::ScrollBar::Listener {
 public:
  explicit MagnetoEditor(MagnetoProcessor&);
@@ -63,6 +64,11 @@ private:
  juce::Rectangle<int> machineCard(int index) const;
  void loadMachine(int id);
  void paintAnalyzers(juce::Graphics&,juce::Rectangle<int>);
+ juce::ComboBox advisorSlot,advisorGoal;
+ juce::TextButton analyzeButton{"Analyser"};
+ std::array<juce::TextButton,3> applyAdvice;
+ magneto::advisor::Advice advice{};
+ void analyzeSignal();void applySuggestion(int);void layoutAdvisor();void paintAdvisor(juce::Graphics&,juce::Rectangle<int>);
  void showSlotMenu(int slot);
  void showSlotEditor(int slot);
  std::unique_ptr<juce::Component> slotEditorContent;

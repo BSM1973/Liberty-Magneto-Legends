@@ -1,0 +1,1 @@
+Rule-based advisor reads last processed block's maximum channel RMS and input crest. Rejects silence below -60 dBFS; three bounded drive recommendations and explicit apply to selected slot. No AI model, no automatic changes, no full-track or source identification. Tests for silence, high level and high crest, real processor measurement and apply.
