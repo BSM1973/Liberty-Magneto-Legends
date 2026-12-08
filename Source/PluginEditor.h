@@ -4,6 +4,7 @@
 #include <vector>
 #include "UI/Faceplate.h"
 #include "Rack/VisualProfile.h"
+#include "Rack/History.h"
 class MagnetoEditor final : public juce::AudioProcessorEditor, private juce::Timer, private juce::ScrollBar::Listener {
 public:
  explicit MagnetoEditor(MagnetoProcessor&);
@@ -72,6 +73,9 @@ private:
  void bindLab();
  void layoutLab();
  void paintLab(juce::Graphics&,juce::Rectangle<int>);
+ juce::ToggleButton settingsAnimations{"Animations mécaniques"},settingsProtection{"Protection de sortie"};
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> animationLink,settingsProtectionLink;
+ void layoutSettings();void paintSettings(juce::Graphics&,juce::Rectangle<int>);
  void showSlotMenu(int slot);
  void showSlotEditor(int slot);
  std::unique_ptr<juce::Component> slotEditorContent;

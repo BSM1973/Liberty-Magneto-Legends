@@ -31,6 +31,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout MagnetoProcessor::layout() {
     p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"master_active",1},"Master Active",true));
     p.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{"master_routing",1},"Master Routing",0,1,0));
     p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"master_protect",1},"Sample Peak Protection",false));
+    p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"visual_animations",1},"Visual animations",true));
     return p;
 }
 bool MagnetoProcessor::isBusesLayoutSupported(const BusesLayout& b) const {
