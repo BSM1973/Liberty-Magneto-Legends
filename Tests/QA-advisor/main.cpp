@@ -1,0 +1,2 @@
+#include "Analysis/Advisor.h"
+int main(){using namespace magneto::advisor;auto silent=analyze(0,0,0);if(silent.valid)return 1;auto a=analyze(.05f,6,0),b=analyze(.5f,6,0),c=analyze(.05f,18,0);if(!a.valid||b.drive[1]>=a.drive[1]||c.drive[1]>=a.drive[1]||a.drive[0]>a.drive[1]||a.drive[1]>a.drive[2])return 2;return 0;}

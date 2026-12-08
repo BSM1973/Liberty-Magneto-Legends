@@ -52,6 +52,7 @@ struct MagnetoNativeQA {
   set("output",6);p.prepareToPlay(48000,1024);for(int i=0;i<1024;i++)for(int ch=0;ch<2;ch++)signal.setSample(ch,i,.25f);p.processBlock(signal,midi);if(std::abs(signal.getSample(0,0)-.25f*(std::pow(10.f,.3f)-1))>.0001f)return 89;
   return 0;
  }
+ static int intelligence(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){auto saved=p.parameters.copyState();p.prepareToPlay(48000,480);juce::AudioBuffer<float> signal(2,480);signal.clear();juce::MidiBuffer midi;p.processBlock(signal,midi);e.tabs[7].onClick();e.analyzeSignal();if(e.advice.valid)return 96;for(int i=0;i<480;i++)for(int ch=0;ch<2;ch++)signal.setSample(ch,i,.1f);p.processBlock(signal,midi);e.analyzeSignal();if(!e.advice.valid)return 97;e.applySuggestion(1);if(std::abs(p.parameters.getRawParameterValue(MagnetoProcessor::slotId(0,"drive"))->load()-e.advice.drive[1])>.11f)return 98;e.setSize(1870,1176);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("intelligence-1870x1176.png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 99;stream.flush();p.parameters.replaceState(saved);p.releaseResources();e.tabs[0].onClick();return 0;}
  static int analyzers(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){
  auto saved=p.parameters.copyState();auto* active=p.parameters.getParameter("master_active");active->setValueNotifyingHost(0);p.prepareToPlay(48000,480);
  juce::AudioBuffer<float> signal(2,480);juce::MidiBuffer midi;for(int i=0;i<480;i++){float v=.5f*std::sin(float(i)*juce::MathConstants<float>::twoPi/48.f);signal.setSample(0,i,v);signal.setSample(1,i,v);}p.processBlock(signal,midi);
@@ -169,5 +170,6 @@ int main(int argc,char** argv){
  if(int code=MagnetoNativeQA::catalog(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::deltaQA())return code;
  if(int code=MagnetoNativeQA::analyzers(native,processor,dir))return code;
+ if(int code=MagnetoNativeQA::intelligence(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);
 }
