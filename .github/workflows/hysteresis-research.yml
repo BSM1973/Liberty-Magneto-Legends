@@ -1,7 +1,7 @@
 name: MAGNETO experimental hysteresis QA
 on:
   push:
-    branches: ['research/v0.2.1-hysteresis', 'research/v0.2.1-minor-loops', 'research/v0.2.2-head-bump']
+    branches: ['research/v0.2.1-hysteresis', 'research/v0.2.1-minor-loops', 'research/v0.2.2-head-bump', 'research/v0.2.6-tape-noise']
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,0 +1,1 @@
+Seeded independent xorshift noise, unit RMS scaling, optional fixed-frequency high-pass shaping with theoretical variance compensation. Input gain linear, test at -60 dBFS RMS. Eight cases across four rates and two spectral shapes, reset, deterministic seed, decorrelation and zero-gain mute. Not measured tape hiss, no modulation noise/dropouts or production integration.
