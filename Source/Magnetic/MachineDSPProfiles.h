@@ -1,6 +1,6 @@
 #pragma once
 #include "StereoTape.h"
-#include "Rack/Rack.h"
+#include "../Rack/Rack.h"
 #include <array>
 namespace magneto::magnetic {
 // Proposed original Liberty coloration recipes, NOT hardware measurements.
