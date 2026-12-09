@@ -74,8 +74,10 @@ private:
  void bindLab();
  void layoutLab();
  void paintLab(juce::Graphics&,juce::Rectangle<int>);
- juce::ToggleButton settingsAnimations{"Animations mécaniques"},settingsProtection{"Protection de sortie"},settingsMagnetic{"DSP magnétique expérimental ×1"},settingsNoise{"Souffle magnétique"};
- std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> animationLink,settingsProtectionLink,settingsMagneticLink,settingsNoiseLink;
+ juce::ToggleButton settingsAnimations{"Animations mécaniques"},settingsProtection{"Protection de sortie"},settingsMagnetic{"DSP magnétique expérimental ×1"},settingsNoise{"Souffle magnétique"},settingsWow{"Wow & Flutter (relance audio)"};
+ juce::Slider settingsWowDepth;
+ std::unique_ptr<Attachment> settingsWowDepthLink;
+ std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> animationLink,settingsProtectionLink,settingsMagneticLink,settingsNoiseLink,settingsWowLink;
  void layoutSettings();void paintSettings(juce::Graphics&,juce::Rectangle<int>);
  juce::ComboBox presetLabSlot;
  juce::TextButton captureA{"Capturer A"},captureB{"Capturer B"},listenA{"Écouter A"},listenB{"Écouter B"},variation{"Générer une variation"};

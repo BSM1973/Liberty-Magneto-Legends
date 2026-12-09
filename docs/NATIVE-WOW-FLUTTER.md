@@ -1,0 +1,3 @@
+# v0.2.10.5 — native global transport coloration
+
+Global post-rack stereo wow/flutter using aligned fractional delay, common phase, separate channel histories. Nominal 4 ms latency (rounded up to samples) declared to JUCE outside processBlock. Mode off by default, latched in prepareToPlay; restart audio to apply mode changes. Automatable depth with 20 ms smoothing. Global dry, delta and master bypass reference the same nominal latency; host bypass override preserves dry delay. 120 native rate/block cases cover exact delay, disabled mode, dry mix, master/host bypass, channel isolation, modulation and block-size determinism. No per-machine speed mapping, hardware calibration, host restart/bypass transition certification, or live PDC change claims. Existing tests retained.

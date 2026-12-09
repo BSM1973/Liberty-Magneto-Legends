@@ -22,14 +22,16 @@ public:
  }
  int latency() const noexcept{return base;}
  void reset() noexcept{std::fill(line.begin(),line.end(),Frame{});pos=0;wp=fp=0;}
- Frame process(float l,float r) noexcept{
+ Frame process(float l,float r) noexcept{return process(l,r,wet);}
+ Frame process(float l,float r,float mix) noexcept{
+  const float blend=std::clamp(std::isfinite(mix)?mix:0.f,0.f,1.f);
   Frame in{std::isfinite(l)?l:0.f,std::isfinite(r)?r:0.f};if(line.empty())return in;
   line[pos]=in;
   const auto dry=line[(pos+line.size()-std::size_t(base))%line.size()];
   const double delay=base+wow*std::sin(wp)+flutter*std::sin(fp);
   const auto n=std::size_t(std::floor(delay));const float f=float(delay-n);
   const auto a=line[(pos+line.size()-n)%line.size()],b=line[(pos+line.size()-n-1)%line.size()];
-  Frame out{};for(int ch=0;ch<2;ch++){float v=a[ch]+f*(b[ch]-a[ch]);out[ch]=wet==0?dry[ch]:dry[ch]+wet*(v-dry[ch]);}
+  Frame out{};for(int ch=0;ch<2;ch++){float v=a[ch]+f*(b[ch]-a[ch]);out[ch]=blend==0?dry[ch]:dry[ch]+blend*(v-dry[ch]);}
   if(++pos==line.size())pos=0;
   wp+=tau*.5/sr;fp+=tau*7/sr;if(wp>=tau)wp-=tau;if(fp>=tau)fp-=tau;
   return out;

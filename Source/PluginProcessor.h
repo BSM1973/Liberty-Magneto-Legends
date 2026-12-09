@@ -5,12 +5,14 @@
 #include "Analysis/Spectrum.h"
 #include "Modulation/LFO.h"
 #include "Magnetic/ExperimentalStage.h"
+#include "Magnetic/AlignedWowFlutter.h"
 class MagnetoProcessor final : public juce::AudioProcessor {
 public:
     MagnetoProcessor();
     void prepareToPlay(double, int) override;
     void releaseResources() override {hostState.store(magneto::transport::HostState::unavailable,std::memory_order_relaxed);}
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void processBlockBypassed(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     bool isBusesLayoutSupported(const BusesLayout&) const override;
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
@@ -18,7 +20,7 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override { return getLatencySamples()>0?.007:0.0; }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram(int) override {}
@@ -56,6 +58,10 @@ private:
     std::atomic<float>* experimentalParam=nullptr,* magneticNoiseParam=nullptr;
     juce::SmoothedValue<float> experimentalFade,magneticNoiseFade;
     double experimentalRate=48000;
+    magneto::magnetic::AlignedWowFlutter wowWet,wowDry;
+    std::atomic<float>* wowModeParam=nullptr,*wowDepthParam=nullptr;
+    juce::SmoothedValue<float> wowDepthFade;
+    bool wowPrepared=false;
     void prepareExperimentalSlot(int slot,int model) noexcept;
     magneto::mod::LFO lfo;
     std::atomic<float>* modRate=nullptr,*modDepth=nullptr,*modShape=nullptr;
