@@ -7,6 +7,7 @@
 #include <iostream>
 #include <cmath>
 #include <chrono>
+#include <limits>
 #include <algorithm>
 #include <vector>
 struct MagnetoNativeQA {
@@ -50,6 +51,27 @@ struct MagnetoNativeQA {
    p.releaseResources();
   }
   std::cout<<"SHORT_BUFFER_TOTAL blocks="<<all<<" deadline_exceedances="<<late<<" max_budget_percent="<<worst<<" timings observational only"<<std::endl;return 0;
+ }
+ static int nativeMagnetic(){
+  constexpr int N=1024;constexpr double pi=3.14159265358979323846;int cases=0;
+  auto render=[&](double sr,int id,bool enabled,float drive,int route){
+   MagnetoProcessor p;auto set=[&](juce::String key,float v){auto* a=p.parameters.getParameter(key);a->setValueNotifyingHost(a->convertTo0to1(v));};
+   for(int j=0;j<8;j++){set(MagnetoProcessor::slotId(j,"active"),j==0?1:0);set(MagnetoProcessor::slotId(j,"model"),float(id));set(MagnetoProcessor::slotId(j,"drive"),drive);}
+   set("experimental_magnetic",enabled?1:0);set("master_routing",float(route));p.prepareToPlay(sr,128);
+   std::array<float,N> out{};juce::MidiBuffer midi;
+   for(int i=0;i<N;i+=128){juce::AudioBuffer<float> signal(2,128);for(int j=0;j<128;j++){signal.setSample(0,j,float(.35*std::sin(2*pi*73*(i+j)/sr)+.32*std::sin(2*pi*1379*(i+j)/sr)));signal.setSample(1,j,0);}p.processBlock(signal,midi);for(int j=0;j<128;j++){out[size_t(i+j)]=signal.getSample(0,j);if(signal.getSample(1,j)!=0)out[size_t(i+j)]=std::numeric_limits<float>::quiet_NaN();}}
+   return out;
+  };
+  for(double sr:{44100.,48000.,96000.,192000.}){
+   auto legacy=render(sr,0,false,12,0);auto dry=render(sr,0,false,0,0),zero=render(sr,79,true,0,0);
+   for(int i=0;i<N;i++)if(!std::isfinite(zero[size_t(i)])||std::abs(dry[size_t(i)]-zero[size_t(i)])>1.e-7f)return 132;
+   std::array<std::array<float,N>,80> fingerprints{};
+   for(int id=0;id<80;id++){auto a=render(sr,id,true,12,0);double diff=0;for(int i=0;i<N;i++){if(!std::isfinite(a[size_t(i)]))return 133;double d=a[size_t(i)]-legacy[size_t(i)];diff+=d*d;}if(diff<1.e-5)return 134;fingerprints[size_t(id)]=a;++cases;}
+   for(int a=0;a<80;a++)for(int b=0;b<a;b++){double e=0;for(int i=0;i<N;i++){double d=fingerprints[size_t(a)][size_t(i)]-fingerprints[size_t(b)][size_t(i)];e+=d*d;}if(std::sqrt(e/N)<1.e-7)return 135;}
+   auto repeat=render(sr,79,true,12,0);if(repeat!=fingerprints[79])return 136;
+   auto parallel=render(sr,79,true,12,1);for(float x:parallel)if(!std::isfinite(x))return 137;
+  }
+  std::cout<<cases<<" native opt-in magnetic profile/rate cases, neutral zero-drive, isolation and distinct outputs passed"<<std::endl;return 0;
  }
  static int fullState(){
   MagnetoProcessor source,restored;
@@ -335,6 +357,7 @@ int main(int argc,char** argv){
  if(int code=MagnetoNativeQA::intelligence(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::loadMatrix())return code;
  if(int code=MagnetoNativeQA::shortBufferRepeat())return code;
+ if(int code=MagnetoNativeQA::nativeMagnetic())return code;
  if(int code=MagnetoNativeQA::fullState())return code;
  if(int code=MagnetoNativeQA::tenPages(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);

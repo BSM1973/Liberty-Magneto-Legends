@@ -10,7 +10,7 @@ MagnetoProcessor::MagnetoProcessor()
     output = parameters.getRawParameterValue("output");
     mix = parameters.getRawParameterValue("mix");
     width = parameters.getRawParameterValue("width");masterActive=parameters.getRawParameterValue("master_active");routing=parameters.getRawParameterValue("master_routing");protection=parameters.getRawParameterValue("master_protect");deltaParam=parameters.getRawParameterValue("monitor_delta");routeBalance=parameters.getRawParameterValue("route_balance");routeDirect=parameters.getRawParameterValue("route_direct");
-    modRate=parameters.getRawParameterValue("mod_rate");modDepth=parameters.getRawParameterValue("mod_depth");modShape=parameters.getRawParameterValue("mod_shape");
+    experimentalParam=parameters.getRawParameterValue("experimental_magnetic");modRate=parameters.getRawParameterValue("mod_rate");modDepth=parameters.getRawParameterValue("mod_depth");modShape=parameters.getRawParameterValue("mod_shape");
     for(int i=0;i<8;i++)modRoutes[size_t(i)]=parameters.getRawParameterValue(slotId(i,"mod_drive"));
     for(int i=0;i<8;i++){auto& s=slotDSP[size_t(i)];s.in=parameters.getRawParameterValue(slotId(i,"input"));s.drive=parameters.getRawParameterValue(slotId(i,"drive"));s.out=parameters.getRawParameterValue(slotId(i,"output"));s.wet=parameters.getRawParameterValue(slotId(i,"mix"));s.enabled=parameters.getRawParameterValue(slotId(i,"active"));s.model=parameters.getRawParameterValue(slotId(i,"model"));}
 }
@@ -41,13 +41,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout MagnetoProcessor::layout() {
     p.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"mod_shape",1},"LFO shape",juce::StringArray{"Sine","Triangle","Square","Saw"},0));
     for(int i=0;i<8;i++)p.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{slotId(i,"mod_drive"),1},slotId(i,"mod_drive"),juce::NormalisableRange<float>{-100,100,.1f},0));
     p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"visual_animations",1},"Visual animations",true));
+    p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"experimental_magnetic",1},"Experimental magnetic 1x",false));
     return p;
 }
 bool MagnetoProcessor::isBusesLayoutSupported(const BusesLayout& b) const {
     const auto out = b.getMainOutputChannelSet();
     return (out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo()) && out == b.getMainInputChannelSet();
 }
+void MagnetoProcessor::prepareExperimentalSlot(int slot,int model) noexcept {
+    experimentalModels[size_t(slot)]=model;
+    for(auto& path:experimentalStages[size_t(slot)])for(auto& channel:path)channel.prepare(experimentalRate,model);
+}
 void MagnetoProcessor::prepareToPlay(double rate, int) {
+    experimentalRate=rate;experimentalFade.reset(rate,.02);experimentalFade.setCurrentAndTargetValue(experimentalParam->load());
+    for(int j=0;j<8;j++)prepareExperimentalSlot(j,juce::jlimit(0,79,int(slotDSP[size_t(j)].model->load())));
     spectrumCapture.reset();deltaFade.reset(rate,.02);deltaFade.setCurrentAndTargetValue(deltaParam->load());
     lfo.reset(rate);modRateSmooth.reset(rate,.02);modDepthSmooth.reset(rate,.02);modWaveSmooth.reset(rate,.001);modRateSmooth.setCurrentAndTargetValue(modRate->load());modDepthSmooth.setCurrentAndTargetValue(modDepth->load()*.01f);modWaveSmooth.setCurrentAndTargetValue(0);
     for(int i=0;i<8;i++){auto& sm=modRouteSmooth[size_t(i)];sm.reset(rate,.02);sm.setCurrentAndTargetValue(modRoutes[size_t(i)]->load()*.01f);}
@@ -75,6 +82,10 @@ void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
     modRateSmooth.setTargetValue(modRate->load());modDepthSmooth.setTargetValue(modDepth->load()*.01f);
     auto shape=static_cast<magneto::mod::Shape>(juce::jlimit(0,3,int(modShape->load())));
     for(int i=0;i<8;i++)modRouteSmooth[size_t(i)].setTargetValue(modRoutes[size_t(i)]->load()*.01f);
+    float magneticTarget=experimentalParam->load();
+    bool starting=magneticTarget>.5f&&experimentalFade.getCurrentValue()==0;
+    experimentalFade.setTargetValue(magneticTarget);
+    if(magneticTarget>.5f||experimentalFade.getCurrentValue()>0)for(int j=0;j<8;j++){int model=juce::jlimit(0,79,int(slotDSP[size_t(j)].model->load()));if(starting||experimentalModels[size_t(j)]!=model)prepareExperimentalSlot(j,model);}
     double slotSum[8][2]{};
     for(auto&s:slotDSP){s.a.setTargetValue(magneto::dbToLinear(s.in->load()));s.b.setTargetValue(s.drive->load());s.c.setTargetValue(magneto::dbToLinear(s.out->load()));s.d.setTargetValue(s.wet->load()*.01f);s.e.setTargetValue(s.enabled->load());}
     auto data = buffer.getArrayOfWritePointers();
@@ -90,15 +101,15 @@ void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
         const float wave=lfo.next(modRateSmooth.getNextValue(),shape);
         // A one-pole transition softens discontinuities without changing phase.
         modWaveSmooth.setTargetValue(wave);const float smoothWave=modWaveSmooth.getNextValue();
-        const float route=routingFade.getNextValue(),bal=balanceFade.getNextValue(),direct=directFade.getNextValue();
+        const float route=routingFade.getNextValue(),bal=balanceFade.getNextValue(),direct=directFade.getNextValue(),magneticNow=experimentalFade.getNextValue();
 
         float branchA[2]{},branchB[2]{};
         for(int ch=0;ch<channels;ch++)branchB[ch]=data[ch][i];
         for(int j=0;j<8;j++){auto&s=slotDSP[size_t(j)];float a=s.a.getNextValue(),b=magneto::mod::drive(s.b.getNextValue(),depth,modRouteSmooth[size_t(j)].getNextValue(),smoothWave),c=s.c.getNextValue(),d=s.d.getNextValue(),e=s.e.getNextValue();
           for(int ch=0;ch<channels;ch++){
-            float x=data[ch][i], y=magneto::rack::processStage(x,a,b,c,d,e);
+            float x=data[ch][i], y=magneto::rack::processStage(x,a,b,c,d,e);if(magneticNow>0)y=magneto::mix(y,experimentalStages[size_t(j)][0][size_t(ch)].process(x,a,b,c,d,e),magneticNow);
             float measuredIn=x,measuredOut=y;
-            if(j>=4){float px=branchB[ch],py=magneto::rack::processStage(px,a,b,c,d,e);branchB[ch]=py;measuredIn=magneto::mix(x,px,route);measuredOut=magneto::mix(y,py,route);}
+            if(j>=4){float px=branchB[ch],py=magneto::rack::processStage(px,a,b,c,d,e);if(magneticNow>0)py=magneto::mix(py,experimentalStages[size_t(j)][1][size_t(ch)].process(px,a,b,c,d,e),magneticNow);branchB[ch]=py;measuredIn=magneto::mix(x,px,route);measuredOut=magneto::mix(y,py,route);}
             data[ch][i]=y;slotSum[j][0]+=double(measuredIn)*measuredIn;slotSum[j][1]+=double(measuredOut)*measuredOut;
             if(j==3)branchA[ch]=y;
           }
