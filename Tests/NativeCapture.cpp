@@ -8,13 +8,37 @@
 struct MagnetoNativeQA {
  static int fullState(){
   MagnetoProcessor source,restored;
-  auto params=source.getParameters();
-  for(int i=0;i<params.size();++i){auto* p=params[i];p->setValueNotifyingHost(float((i%7)+1)/8.f);}
-  juce::MemoryBlock state;source.getStateInformation(state);if(state.getSize()==0)return 110;
-  restored.setStateInformation(state.getData(),int(state.getSize()));
-  auto other=restored.getParameters();if(other.size()!=params.size())return 111;
-  for(int i=0;i<params.size();++i)if(std::abs(params[i]->getValue()-other[i]->getValue())>1.e-5f){std::cerr<<"State mismatch parameter "<<i<<std::endl;return 112;}
-  std::cout<<params.size()<<" native parameter values survived binary project state roundtrip"<<std::endl;
+  const auto params=source.getParameters();
+  if(params.isEmpty()||restored.getParameters().size()!=params.size())return 111;
+  // Host-facing normalised values must represent legal discrete/stepped values.
+  // Three passes also exercise both states of every boolean.
+  for(int pass=0;pass<3;++pass){
+   std::vector<float> expectedRaw,expectedNormal;
+   std::vector<juce::String> ids;
+   for(int i=0;i<params.size();++i){
+    auto* p=dynamic_cast<juce::RangedAudioParameter*>(params[i]);if(!p)return 119;
+    const auto id=p->getParameterID();
+    float n=pass==0?0.f:pass==1?1.f:float((i%7)+1)/8.f;
+    float legal=p->getNormalisableRange().snapToLegalValue(p->convertFrom0to1(n));
+    float normalized=p->convertTo0to1(legal);
+    p->setValueNotifyingHost(normalized);
+    auto* raw=source.parameters.getRawParameterValue(id);if(!raw)return 119;
+    if(std::abs(raw->load()-legal)>1.e-5f){
+     std::cerr<<"Source parameter rejected legal value "<<id<<" expected "<<legal<<" actual "<<raw->load()<<std::endl;return 120;
+    }
+    ids.push_back(id);expectedRaw.push_back(raw->load());expectedNormal.push_back(p->getValue());
+   }
+   juce::MemoryBlock state;source.getStateInformation(state);if(state.getSize()==0)return 110;
+   restored.setStateInformation(state.getData(),int(state.getSize()));
+   for(size_t i=0;i<ids.size();++i){
+    auto* p=restored.parameters.getParameter(ids[i]);auto* raw=restored.parameters.getRawParameterValue(ids[i]);
+    if(!p||!raw||!std::isfinite(raw->load())||!std::isfinite(p->getValue())||
+       std::abs(raw->load()-expectedRaw[i])>1.e-5f||std::abs(p->getValue()-expectedNormal[i])>1.e-5f){
+     std::cerr<<"State mismatch "<<ids[i]<<" pass "<<pass<<" expected raw "<<expectedRaw[i]<<" actual "<<(raw?raw->load():-9999.f)<<" expected normalized "<<expectedNormal[i]<<" actual "<<(p?p->getValue():-9999.f)<<std::endl;return 112;
+    }
+   }
+   std::cout<<ids.size()<<" parameter IDs survived binary state roundtrip pass "<<pass+1<<std::endl;
+  }
   return 0;
  }
  static int tenPages(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){
