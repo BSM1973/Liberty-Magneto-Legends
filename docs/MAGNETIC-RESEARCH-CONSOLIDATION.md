@@ -1,0 +1,1 @@
+Combine green research heads c65447c and d66d4d1 on common c952519 base. Preserve hysteresis, minor loops, head bump, bias and wow/flutter suites without changing algorithms. 13 core suites per platform expected. This is a combined research test, not an integrated signal chain or production plug-in. All timing, bias calibration and aliasing limitations remain.
