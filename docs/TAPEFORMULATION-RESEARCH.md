@@ -1,0 +1,1 @@
+Five proposed normalized experimental field/strength/trim profiles. No brand-specific or physical tape formulation claims. Fixed preparation, deterministic memory, exact dry amount zero even beyond unity. Tests compare 20 sample-rate/profile combinations, distinct RMS outputs and reset. Not in production.
