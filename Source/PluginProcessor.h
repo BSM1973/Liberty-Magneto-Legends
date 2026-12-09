@@ -53,8 +53,8 @@ private:
     std::array<SlotDSP,8> slotDSP;
     std::array<std::array<std::array<magneto::magnetic::ExperimentalStage,2>,2>,8> experimentalStages;
     std::array<int,8> experimentalModels{};
-    std::atomic<float>* experimentalParam=nullptr;
-    juce::SmoothedValue<float> experimentalFade;
+    std::atomic<float>* experimentalParam=nullptr,* magneticNoiseParam=nullptr;
+    juce::SmoothedValue<float> experimentalFade,magneticNoiseFade;
     double experimentalRate=48000;
     void prepareExperimentalSlot(int slot,int model) noexcept;
     magneto::mod::LFO lfo;

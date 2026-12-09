@@ -1,7 +1,7 @@
 name: MAGNETO experimental hysteresis QA
 on:
   push:
-    branches: ['research/v0.2.1-hysteresis', 'research/v0.2.1-minor-loops', 'research/v0.2.2-head-bump', 'research/v0.2.5.1-magnetic-consolidation', 'research/v0.2.6.3-tape-chain-consolidation', 'research/v0.2.9.4-stereo-aligned-chain', 'research/v0.2.9.6-aligned-rack', 'research/v0.2.10.2-profiled-rack', 'research/v0.2.9.7-aligned-wow-flutter', 'qa/v0.2.10.3-magnetic-engine-consolidation']
+    branches: ['research/v0.2.1-hysteresis', 'research/v0.2.1-minor-loops', 'research/v0.2.2-head-bump', 'research/v0.2.5.1-magnetic-consolidation', 'research/v0.2.6.3-tape-chain-consolidation', 'research/v0.2.9.4-stereo-aligned-chain', 'research/v0.2.9.6-aligned-rack', 'research/v0.2.10.2-profiled-rack', 'research/v0.2.9.7-aligned-wow-flutter', 'qa/v0.2.10.3-magnetic-engine-consolidation', 'qa/v0.2.10.4-native-profile-qualification']
   workflow_dispatch:
 permissions:
   contents: read

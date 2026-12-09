@@ -1,0 +1,3 @@
+# v0.2.10.4 — native profile qualification
+
+Preserves default legacy processing and existing opt-in magnetic 1x output when noise is off. Optional persistent profile hiss, off by default, independent seeded channel/path/slot states, 20 ms gain transition, scaled by drive and slot mix/activation. Added native QA for five representative profiles in all eight slots at four rates and both routes (320 cases), plus deterministic noise, decorrelation and silence with zero drive or disabled mode. Prior 320 all-model cases retained. No PDC, wow/flutter, hardware calibration, or real-time deadline certification claimed.

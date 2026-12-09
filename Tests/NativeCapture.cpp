@@ -73,6 +73,35 @@ struct MagnetoNativeQA {
   }
   std::cout<<cases<<" native opt-in magnetic profile/rate cases, neutral zero-drive, isolation and distinct outputs passed"<<std::endl;return 0;
  }
+ static int nativeProfileRack(){
+  constexpr int N=256;int cases=0;
+  auto render=[&](double sr,int id,int slot,int route,bool noise,bool magnetic,float drive,bool silence){
+   MagnetoProcessor p;auto set=[&](juce::String key,float v){auto* a=p.parameters.getParameter(key);a->setValueNotifyingHost(a->convertTo0to1(v));};
+   for(int j=0;j<8;j++){set(MagnetoProcessor::slotId(j,"active"),j==slot?1.f:0.f);set(MagnetoProcessor::slotId(j,"model"),float(id));set(MagnetoProcessor::slotId(j,"drive"),drive);}
+   set("experimental_magnetic",magnetic?1:0);set("magnetic_noise",noise?1:0);set("master_routing",float(route));p.prepareToPlay(sr,64);
+   std::array<float,2*N> out{};juce::MidiBuffer midi;juce::AudioBuffer<float> signal(2,64);
+   for(int i=0;i<N;i+=64){for(int j=0;j<64;j++){signal.setSample(0,j,silence?0.f:float(.4*std::sin(6.283185307179586*311*(i+j)/sr)));signal.setSample(1,j,0.f);}p.processBlock(signal,midi);for(int j=0;j<64;j++)for(int ch=0;ch<2;ch++)out[size_t(ch*N+i+j)]=signal.getSample(ch,j);}
+   return out;
+  };
+  for(double sr:{44100.,48000.,96000.,192000.})for(int slot=0;slot<8;slot++)for(int route=0;route<2;route++){
+   for(int id:{0,17,39,58,79}){
+    auto clean=render(sr,id,slot,route,false,true,12,false);
+    auto legacy=render(sr,id,slot,route,false,false,12,false);
+    double diff=0;for(int i=0;i<N;i++){if(!std::isfinite(clean[size_t(i)])||clean[size_t(N+i)]!=0)return 141;double d=clean[size_t(i)]-legacy[size_t(i)];diff+=d*d;}
+    if(diff<1.e-9)return 142;++cases;
+   }
+   auto off=render(sr,79,slot,route,false,true,12,true);
+   auto hiss=render(sr,79,slot,route,true,true,12,true);
+   auto repeat=render(sr,79,slot,route,true,true,12,true);
+   auto zero=render(sr,79,slot,route,true,true,0,true);
+   auto disabled=render(sr,79,slot,route,true,false,12,true);
+   if(hiss!=repeat)return 143;double l=0,r=0,diff=0;
+   for(int i=0;i<N;i++){if(off[size_t(i)]!=0||off[size_t(N+i)]!=0||zero[size_t(i)]!=0||zero[size_t(N+i)]!=0||disabled[size_t(i)]!=0||disabled[size_t(N+i)]!=0)return 144;
+    double a=hiss[size_t(i)],b=hiss[size_t(N+i)];if(!std::isfinite(a)||!std::isfinite(b))return 145;l+=a*a;r+=b*b;diff+=(a-b)*(a-b);}
+   if(l<1.e-12||r<1.e-12||diff<1.e-12)return 146;
+  }
+  std::cout<<cases<<" native slot/profile/rate/routing cases; deterministic optional hiss, stereo decorrelation and zero-drive silence passed"<<std::endl;return 0;
+ }
  static int fullState(){
   MagnetoProcessor source,restored;
   const auto params=source.getParameters();
@@ -121,6 +150,8 @@ struct MagnetoNativeQA {
     e.tabs[size_t(page)].onClick();
     auto z=magneto::ui::layout(size.first,size.second)[3];juce::Rectangle<int> content(z.x,z.y,z.w,z.h);
     for(int j=0;j<10;j++){auto* el=probes[size_t(j)];if(el->isVisible()!=(j==page)){std::cerr<<"Page visibility mismatch "<<page+1<<" probe "<<j+1<<std::endl;return 114;}if(j==page){auto b=el->getBounds();if(b.getWidth()<8||b.getHeight()<8||!content.contains(b)){std::cerr<<"Page probe outside content "<<page+1<<" "<<size.first<<"x"<<size.second<<" "<<b.toString()<<std::endl;return 115;}}}
+    if(e.settingsNoise.isVisible()!=(page==9))return 147;
+    if(page==9){auto b=e.settingsNoise.getBounds();if(b.getHeight()<8||!content.contains(b)||b.intersects(e.settingsMagnetic.getBounds()))return 148;}
     for(int j=0;j<10;j++)if(e.tabs[size_t(j)].getToggleState()!=(j==page))return 116;
     auto image=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);
     auto file=dir.getChildFile("ten-"+juce::String(names[page])+"-"+juce::String(size.first)+"x"+juce::String(size.second)+".png");file.deleteFile();juce::FileOutputStream stream(file);
@@ -358,6 +389,7 @@ int main(int argc,char** argv){
  if(int code=MagnetoNativeQA::loadMatrix())return code;
  if(int code=MagnetoNativeQA::shortBufferRepeat())return code;
  if(int code=MagnetoNativeQA::nativeMagnetic())return code;
+  if(int code=MagnetoNativeQA::nativeProfileRack())return code;
  if(int code=MagnetoNativeQA::fullState())return code;
  if(int code=MagnetoNativeQA::tenPages(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);
