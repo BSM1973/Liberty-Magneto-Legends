@@ -1,0 +1,1 @@
+Research only. Fixed normalized carrier amplitude 0–0.6, 16 substeps with two carrier cycles per held sample, boxcar readout. Zero bias equals prior hysteresis. Carrier frequency tracks sample rate, not calibrated hardware; no true oversampling/anti-alias certification or physical bias mapping. Production unchanged.
