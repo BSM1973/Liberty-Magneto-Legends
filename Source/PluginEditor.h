@@ -123,7 +123,7 @@ private:
  juce::TextEditor presetSearch;
  juce::TextButton searchPreset{"?"}, favourite{"*"}, undo{"<"}, redo{">"}, active{"ACTIF"};
  std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> activeLink;
- std::array<bool,6> favourites{};
+ std::array<bool,406> favourites{};
  std::vector<juce::ValueTree> undoStates,redoStates;
  void checkpoint();
  void restoreHistory(bool forward);

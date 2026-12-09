@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "Presets/FactoryBank.h"
 #include "PluginEditor.h"
 #include "UI/Geometry.h"
 #include "UI/Faceplate.h"
@@ -111,6 +112,16 @@ struct MagnetoNativeQA {
   p.parameters.replaceState(saved);e.labSlot.setSelectedId(1,juce::dontSendNotification);e.bindLab();
   for(auto size:{std::pair<int,int>{1870,1176},{960,600}}){e.setSize(size.first,size.second);auto image=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("lab-"+juce::String(size.first)+"x"+juce::String(size.second)+".png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(image,stream))return 72;stream.flush();}
   e.page=0;e.showRack();std::cout<<"Tape lab slot attachments and native snapshots passed"<<std::endl;return 0;
+ }
+ static int factoryBank(MagnetoEditor& e,MagnetoProcessor& p){
+  auto saved=p.parameters.copyState();e.presetSearch.clear();e.refreshPresetList();if(e.preset.getNumItems()!=405)return 120;
+  for(int i=0;i<magneto::presets::count;i++){
+   auto x=magneto::presets::entry(i);e.loadPreset(i+magneto::presets::first);
+   auto read=[&](int slot,const char* key){return p.parameters.getRawParameterValue(MagnetoProcessor::slotId(slot,key))->load();};
+   if(read(0,"model")!=x.model||std::abs(read(0,"drive")-x.drive)>.11f||std::abs(read(0,"input")-x.input)>.11f||std::abs(read(0,"output")-x.output)>.11f||std::abs(read(0,"mix")-x.mix)>.11f||read(0,"active")!=1)return 121;
+   for(int j=1;j<8;j++)if(read(j,"active")!=0||read(j,"mod_drive")!=0)return 122;
+  }
+  e.presetSearch.setText("Swiss Studio 800",true);e.refreshPresetList();if(e.preset.getNumItems()!=5)return 123;e.presetSearch.clear();e.refreshPresetList();p.parameters.replaceState(saved);e.preset.setSelectedId(1,juce::dontSendNotification);std::cout<<"400 factory preset entries loaded and checked"<<std::endl;return 0;
  }
  static int presets(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){auto saved=p.parameters.copyState();e.tabs[6].onClick();e.presetLabSlot.setSelectedId(1,juce::dontSendNotification);e.applyLabValues({0,0,0,20});e.captureLab(false);e.applyLabValues({8,12,-4,80});e.captureLab(true);e.morph.setValue(50,juce::sendNotificationSync);auto v=e.readLabValues();if(std::abs(v[0]-4)>.11f||std::abs(v[1]-6)>.11f||std::abs(v[2]+2)>.11f||std::abs(v[3]-50)>.11f)return 92;e.lockMix.setToggleState(true,juce::dontSendNotification);e.variationIntensity.setValue(100,juce::dontSendNotification);e.varyLab();if(std::abs(e.readLabValues()[3]-50)>.11f)return 93;e.variationIntensity.setValue(0,juce::dontSendNotification);auto before=e.readLabValues();e.varyLab();if(before!=e.readLabValues())return 94;e.setSize(1870,1176);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("presets-1870x1176.png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 95;stream.flush();p.parameters.replaceState(saved);e.tabs[0].onClick();return 0;}
  static int settings(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){auto saved=p.parameters.copyState();e.tabs[9].onClick();e.settingsAnimations.setToggleState(false,juce::sendNotificationSync);if(p.parameters.getRawParameterValue("visual_animations")->load()!=0)return 100;auto pos=e.cards[0].reels.frame().position;e.advanceVisualTransport(1.0);if(e.cards[0].reels.frame().position!=pos)return 101;e.settingsProtection.setToggleState(true,juce::sendNotificationSync);if(p.parameters.getRawParameterValue("master_protect")->load()!=1)return 102;e.setSize(1870,1176);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("settings-1870x1176.png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 103;stream.flush();p.parameters.replaceState(saved);e.tabs[0].onClick();return 0;}
@@ -259,6 +270,7 @@ int main(int argc,char** argv){
  std::cout<<rendered<<"/80 catalog renderers passed playback, rewind and settled stop"<<std::endl;
  if(int code=MagnetoNativeQA::catalog(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::lab(native,processor,dir))return code;
+ if(int code=MagnetoNativeQA::factoryBank(native,processor))return code;
  if(int code=MagnetoNativeQA::presets(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::settings(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::route(native,processor,dir))return code;

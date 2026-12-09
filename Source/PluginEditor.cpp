@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "Presets/FactoryBank.h"
 #include "UI/Geometry.h"
 #include "UI/Meter.h"
 namespace {
@@ -63,11 +64,11 @@ MagnetoEditor::MagnetoEditor(MagnetoProcessor&p):AudioProcessorEditor(p),process
  presetSearch.setTextToShowWhenEmpty(juce::String::fromUTF8("Rechercher…"),ivory.withAlpha(.6f));
  presetSearch.onTextChange=[this]{refreshPresetList();};addChildComponent(presetSearch);
  searchPreset.setButtonText("Search");searchPreset.getProperties().set("transportIcon",7);searchPreset.setTooltip(juce::String::fromUTF8("Rechercher un préréglage"));searchPreset.onClick=[this]{bool show=!presetSearch.isVisible();presetSearch.setVisible(show);if(show)presetSearch.grabKeyboardFocus();else{presetSearch.clear();refreshPresetList();}};
- favourite.setButtonText("Favourite");favourite.getProperties().set("transportIcon",8);favourite.setTooltip(juce::String::fromUTF8("Ajouter ou retirer des favoris"));favourite.onClick=[this]{int id=preset.getSelectedId();if(id<2||id>5)return;favourites[size_t(id)]=!favourites[size_t(id)];saveFavourites();refreshPresetList();};
+ favourite.setButtonText("Favourite");favourite.getProperties().set("transportIcon",8);favourite.setTooltip(juce::String::fromUTF8("Ajouter ou retirer des favoris"));favourite.onClick=[this]{int id=preset.getSelectedId();if(id<2||id>magneto::presets::last)return;favourites[size_t(id)]=!favourites[size_t(id)];saveFavourites();refreshPresetList();};
  undo.setButtonText("Undo");redo.setButtonText("Redo");undo.getProperties().set("transportIcon",9);redo.getProperties().set("transportIcon",10);undo.onClick=[this]{restoreHistory(false);};redo.onClick=[this]{restoreHistory(true);};undo.setTooltip("Annuler une action du rack ou un chargement de preset");redo.setTooltip("Rétablir une action du rack ou un chargement de preset");
  active.getProperties().set("statusLight",true);active.setClickingTogglesState(true);activeLink=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.parameters,"master_active",active);
  for(auto*b:{&searchPreset,&favourite,&undo,&redo,&active})addAndMakeVisible(*b);
- preset.onChange=[this]{int id=preset.getSelectedId();if(id>1){checkpoint();loadPreset(id);}favourite.getProperties().set("isFavourite",id>=2&&id<=5&&favourites[size_t(id)]);favourite.repaint();};
+ preset.onChange=[this]{int id=preset.getSelectedId();if(id>1){checkpoint();loadPreset(id);}favourite.getProperties().set("isFavourite",id>=2&&id<=magneto::presets::last&&favourites[size_t(id)]);favourite.repaint();};
  prevPreset.onClick=[this]{int i=preset.getSelectedItemIndex();if(i>0)preset.setSelectedItemIndex(i-1);};
  nextPreset.onClick=[this]{int i=preset.getSelectedItemIndex();if(i+1<preset.getNumItems())preset.setSelectedItemIndex(i+1);};
  savePreset.onClick=[this]{saveUserPreset();};
@@ -219,6 +220,16 @@ void MagnetoEditor::loadUserPreset(){
  else {preset.setSelectedId(1,juce::dontSendNotification);juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon,"MAGNETO LEGENDS",juce::String::fromUTF8("Aucun préréglage utilisateur valide."));}
 }
 void MagnetoEditor::loadPreset(int id){
+ if(id>=magneto::presets::first&&id<=magneto::presets::last){
+  auto e=magneto::presets::entry(id-magneto::presets::first);
+  auto set=[&](juce::String key,float v){if(auto* p=processor.parameters.getParameter(key)){p->beginChangeGesture();p->setValueNotifyingHost(p->convertTo0to1(v));p->endChangeGesture();}};
+  for(int i=0;i<8;i++){setSlotValue(i,"input",0);setSlotValue(i,"drive",0);setSlotValue(i,"output",0);setSlotValue(i,"mix",100);setSlotValue(i,"active",i==0?1.f:0.f);setSlotValue(i,"mod_drive",0);}
+  setSlotValue(0,"model",float(e.model));
+  const double speeds[]={.9375,1.875,3.75,7.5,15,30,60};auto nominal=magneto::rack::profile(e.model).speed;int closest=0;for(int i=1;i<7;i++)if(std::abs(speeds[i]-nominal)<std::abs(speeds[closest]-nominal))closest=i;
+  setSlotValue(0,"speed",float(closest));setSlotValue(0,"input",e.input);setSlotValue(0,"drive",e.drive);setSlotValue(0,"output",e.output);setSlotValue(0,"mix",e.mix);
+  set("input",0);set("output",0);set("mix",100);set("width",100);set("master_active",1);set("master_routing",0);set("route_direct",0);set("route_balance",0);set("mod_depth",0);set("mod_rate",.5f);set("mod_shape",0);set("monitor_delta",0);
+  return;
+ }
  if(id==1)return;if(id==5){loadUserPreset();return;}if(id<2||id>4)return;
  for(int i=0;i<8;i++){setSlotValue(i,"input",0);setSlotValue(i,"output",0);setSlotValue(i,"drive",i==0?(id==2?0.f:id==3?6.f:12.f):0.f);setSlotValue(i,"mix",id==4?35.f:100.f);setSlotValue(i,"active",i==0?1.f:0.f);}
 }
@@ -227,20 +238,23 @@ namespace {
 juce::File favouritesFile(){return userPresetFile().getSiblingFile("Favourites.txt");}
 }
 void MagnetoEditor::readFavourites(){
- auto bits=favouritesFile().loadFileAsString().getIntValue();
- for(int i=2;i<=5;i++)favourites[size_t(i)]=(bits&(1<<i))!=0;
+ favourites.fill(false);auto data=favouritesFile().loadFileAsString().trim();
+ if(data.startsWith("v2:")){auto tokens=juce::StringArray::fromTokens(data.substring(3),",","");for(auto& token:tokens){int id=token.getIntValue();if(id>=2&&id<=magneto::presets::last)favourites[size_t(id)]=true;}}
+ else {auto bits=data.getIntValue();for(int i=2;i<=5;i++)favourites[size_t(i)]=(bits&(1<<i))!=0;}
 }
 void MagnetoEditor::saveFavourites(){
- auto file=favouritesFile();int bits=0;for(int i=2;i<=5;i++)if(favourites[size_t(i)])bits|=1<<i;
- if(file.getParentDirectory().createDirectory())file.replaceWithText(juce::String(bits));
+ auto file=favouritesFile();juce::StringArray ids;for(int i=2;i<=magneto::presets::last;i++)if(favourites[size_t(i)])ids.add(juce::String(i));
+ if(file.getParentDirectory().createDirectory())file.replaceWithText("v2:"+ids.joinIntoString(","));
 }
 void MagnetoEditor::refreshPresetList(){
  const char* labels[]={ "", "Réglage manuel","Clean Rack","Soft Color","Dry/Wet Color","User Preset"};
  int old=preset.getSelectedId();auto filter=presetSearch.getText().trim();
  preset.clear(juce::dontSendNotification);
- for(int i=1;i<=5;i++){auto name=juce::String::fromUTF8(labels[i]);if(filter.isEmpty()||name.containsIgnoreCase(filter))preset.addItem((favourites[size_t(i)]?juce::String::fromUTF8("★ "):juce::String())+name,i);}
- preset.setSelectedId(old,juce::dontSendNotification);
- favourite.getProperties().set("isFavourite",old>=2&&old<=5&&favourites[size_t(old)]);favourite.repaint();
+ for(int i=1;i<=magneto::presets::last;i++){
+  juce::String name;if(i<=5)name=juce::String::fromUTF8(labels[i]);else {auto e=magneto::presets::entry(i-magneto::presets::first);name=juce::String(magneto::rack::names[size_t(e.model)].data())+" - "+magneto::presets::styles[size_t(e.style)];}
+  if(filter.isEmpty()||name.containsIgnoreCase(filter))preset.addItem((favourites[size_t(i)]?juce::String::fromUTF8("★ "):juce::String())+name,i);
+ }
+ preset.setSelectedId(old,juce::dontSendNotification);favourite.getProperties().set("isFavourite",old>=2&&old<=magneto::presets::last&&favourites[size_t(old)]);favourite.repaint();
 }
 void MagnetoEditor::checkpoint(){if(undoStates.size()>=32)undoStates.erase(undoStates.begin());undoStates.push_back(processor.parameters.copyState());redoStates.clear();}
 void MagnetoEditor::restoreHistory(bool forward){auto& from=forward?redoStates:undoStates;auto& to=forward?undoStates:redoStates;if(from.empty())return;if(to.size()>=32)to.erase(to.begin());to.push_back(processor.parameters.copyState());auto state=from.back();from.pop_back();processor.parameters.replaceState(state.createCopy());preset.setSelectedId(1,juce::dontSendNotification);repaint();}
