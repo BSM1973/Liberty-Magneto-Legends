@@ -116,10 +116,20 @@ struct MagnetoNativeQA {
  static int factoryBank(MagnetoEditor& e,MagnetoProcessor& p){
   auto saved=p.parameters.copyState();e.presetSearch.clear();e.refreshPresetList();if(e.preset.getNumItems()!=405)return 120;
   for(int i=0;i<magneto::presets::count;i++){
-   auto x=magneto::presets::entry(i);e.loadPreset(i+magneto::presets::first);
+   auto x=magneto::presets::entry(i);
+   // Deliberately dirty every slot before every recall, not just the first.
+   for(int j=0;j<8;j++){e.setSlotValue(j,"active",1);e.setSlotValue(j,"mod_drive",j%2?75.f:-75.f);}
+   e.loadPreset(i+magneto::presets::first);
    auto read=[&](int slot,const char* key){return p.parameters.getRawParameterValue(MagnetoProcessor::slotId(slot,key))->load();};
    if(read(0,"model")!=x.model||std::abs(read(0,"drive")-x.drive)>.11f||std::abs(read(0,"input")-x.input)>.11f||std::abs(read(0,"output")-x.output)>.11f||std::abs(read(0,"mix")-x.mix)>.11f||read(0,"active")!=1)return 121;
-   for(int j=1;j<8;j++)if(read(j,"active")!=0||read(j,"mod_drive")!=0)return 122;
+   for(int j=0;j<8;j++)for(auto* key:{"active","mod_drive"}){
+    auto id=MagnetoProcessor::slotId(j,key);auto* param=p.parameters.getParameter(id);
+    float target=juce::String(key)=="active"&&j==0?1.f:0.f;
+    float normalized=param->convertTo0to1(target),canonical=param->convertFrom0to1(normalized),actual=read(j,key);
+    if(!std::isfinite(actual)||std::abs(canonical-target)>1.e-5f||std::abs(actual-canonical)>1.e-5f||std::abs(param->getValue()-normalized)>1.e-5f){
+     std::cerr<<"Factory preset "<<i<<" parameter "<<id<<" target "<<target<<" canonical "<<canonical<<" raw "<<actual<<" normalized "<<param->getValue()<<" expected "<<normalized<<std::endl;return 122;
+    }
+   }
   }
   e.presetSearch.setText("Swiss Studio 800",true);e.refreshPresetList();if(e.preset.getNumItems()!=5)return 123;e.presetSearch.clear();e.refreshPresetList();p.parameters.replaceState(saved);e.preset.setSelectedId(1,juce::dontSendNotification);std::cout<<"400 factory preset entries loaded and checked"<<std::endl;return 0;
  }
