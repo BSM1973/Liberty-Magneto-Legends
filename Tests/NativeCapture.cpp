@@ -6,7 +6,27 @@
 #include "Rack/Rack.h"
 #include <iostream>
 #include <cmath>
+#include <chrono>
 struct MagnetoNativeQA {
+ static int loadMatrix(){
+  using Clock=std::chrono::steady_clock;constexpr double pi=3.14159265358979323846;int cases=0;
+  for(double sr:{44100.,48000.,96000.,192000.})for(int block:{32,64,128,256,512})for(int route=0;route<2;route++){
+   MagnetoProcessor p;auto set=[&](juce::String key,float v){auto* a=p.parameters.getParameter(key);a->setValueNotifyingHost(a->convertTo0to1(v));};
+   for(int i=0;i<8;i++){set(MagnetoProcessor::slotId(i,"active"),1);set(MagnetoProcessor::slotId(i,"drive"),12);set(MagnetoProcessor::slotId(i,"mod_drive"),i%2?70:-70);}
+   set("master_routing",float(route));set("mod_depth",75);set("mod_rate",3);p.prepareToPlay(sr,block);
+   juce::AudioBuffer<float> signal(2,block);juce::MidiBuffer midi;double total=0,max=0;int over=0;
+   const double budget=block/sr;const int iterations=juce::jmax(64,int(sr*.25/block));
+   for(int n=0;n<iterations+16;n++){
+    for(int i=0;i<block;i++){double t=double(n*block+i)/sr;signal.setSample(0,i,float(.25*std::sin(2*pi*440*t)));signal.setSample(1,i,float(.25*std::sin(2*pi*660*t)));}
+    auto start=Clock::now();p.processBlock(signal,midi);double elapsed=std::chrono::duration<double>(Clock::now()-start).count();
+    for(int ch=0;ch<2;ch++)for(int i=0;i<block;i++)if(!std::isfinite(signal.getSample(ch,i)))return 130;
+    if(n>=16){total+=elapsed;max=std::max(max,elapsed);if(elapsed>budget)++over;}
+   }
+   std::cout<<"LOAD rate="<<sr<<" buffer="<<block<<" route="<<route<<" mean_budget_percent="<<100*total/iterations/budget<<" max_budget_percent="<<100*max/budget<<" deadline_exceedances="<<over<<" blocks="<<iterations<<std::endl;
+   p.releaseResources();++cases;
+  }
+  std::cout<<cases<<" processor load cases completed with finite audio; timings observational only"<<std::endl;return 0;
+ }
  static int fullState(){
   MagnetoProcessor source,restored;
   const auto params=source.getParameters();
@@ -289,6 +309,7 @@ int main(int argc,char** argv){
  if(int code=MagnetoNativeQA::deltaQA())return code;
  if(int code=MagnetoNativeQA::analyzers(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::intelligence(native,processor,dir))return code;
+ if(int code=MagnetoNativeQA::loadMatrix())return code;
  if(int code=MagnetoNativeQA::fullState())return code;
  if(int code=MagnetoNativeQA::tenPages(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);
