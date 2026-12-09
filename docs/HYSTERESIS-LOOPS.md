@@ -1,0 +1,2 @@
+# v0.2.1.2–3 research
+Retain the first 12 tests. New suite tests nested return-point memory, monotonic loop area versus amplitude and coherent 1 kHz harmonic measurements at four sample rates. Partial THD covers H2–H7 only; no analog calibration or alias suppression claim. Production DSP unchanged. Report actual values after CI.
