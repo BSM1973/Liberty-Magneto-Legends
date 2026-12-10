@@ -391,6 +391,72 @@ struct MagnetoNativeQA {
   }
   std::cout<<"105 audio-seconds endurance across three scenarios, finite signal, exact host bypass and final model settlement passed; timing observational only"<<std::endl;return 0;
  }
+ static int acousticEvidence(const juce::File& dir){
+  constexpr int rate=48000,block=128,N=96000;constexpr double pi=3.14159265358979323846;
+  using Stereo=std::array<std::vector<float>,2>;
+  Stereo dry;for(auto& channel:dry)channel.resize(N);
+  // Original synthetic musical material: bass, chords, decaying transients,
+  // high-frequency content, stereo variation, and a final silent section.
+  for(int i=0;i<N;i++){
+   const double t=double(i)/rate,beat=std::fmod(t,.25),env=std::exp(-beat*30.);
+   const double gate=std::min(1.,std::min(t*100.,std::max(0.,(1.8-t)*100.)));
+   const double bass=.13*std::sin(2*pi*73.416*t);
+   const double chord=.045*(std::sin(2*pi*220*t)+std::sin(2*pi*277.183*t)+std::sin(2*pi*329.628*t));
+   const double drum=.16*env*std::sin(2*pi*(55*beat+6*(1-std::exp(-beat*40.))));
+   dry[0][i]=float(gate*(bass+chord+drum+.025*env*std::sin(2*pi*6311*t)));
+   dry[1][i]=float(gate*(bass+.85*chord+drum+.022*env*std::sin(2*pi*7919*t+.8)));
+  }
+  auto writeWav=[&](const juce::String& name,const Stereo& data,double gain){
+   auto file=dir.getChildFile(name);file.deleteFile();juce::FileOutputStream stream(file);
+   if(!stream.openedOk())return false;
+   stream.write("RIFF",4);stream.writeInt(36+N*4);stream.write("WAVEfmt ",8);stream.writeInt(16);
+   stream.writeShort(1);stream.writeShort(2);stream.writeInt(rate);stream.writeInt(rate*4);stream.writeShort(4);stream.writeShort(16);
+   stream.write("data",4);stream.writeInt(N*4);
+   for(int i=0;i<N;i++)for(int ch=0;ch<2;ch++){
+    const double v=double(data[size_t(ch)][size_t(i)])*gain;
+    if(!std::isfinite(v)||std::abs(v)>1.)return false;
+    if(!stream.writeShort(short(std::lround(v*32767.))))return false;
+   }
+   stream.flush();return stream.getStatus().wasOk()&&file.getSize()==44+N*4;
+  };
+  auto stats=[](const Stereo& data){
+   double e=0,peak=0,dc=0;for(auto& ch:data)for(float v:ch){e+=double(v)*v;peak=std::max(peak,std::abs(double(v)));dc+=v;}
+   return std::array<double,3>{std::sqrt(e/(2*N)),peak,dc/(2*N)};
+  };
+  auto render=[&](int model,int factor,float drive,const Stereo& source){
+   MagnetoProcessor p;auto set=[&](juce::String key,float v){auto* a=p.parameters.getParameter(key);a->setValueNotifyingHost(a->convertTo0to1(v));};
+   for(int j=0;j<8;j++){set(MagnetoProcessor::slotId(j,"active"),j==0?1:0);set(MagnetoProcessor::slotId(j,"model"),float(model));set(MagnetoProcessor::slotId(j,"drive"),drive);}
+   set("experimental_magnetic",1);set("magnetic_oversampling",float(factor));p.prepareToPlay(rate,block);
+   const int latency=p.getLatencySamples();Stereo result;for(auto& ch:result)ch.resize(N);
+   juce::AudioBuffer<float> signal(2,block);juce::MidiBuffer midi;
+   for(int start=0;start<N+latency;start+=block){
+    for(int k=0;k<block;k++)for(int ch=0;ch<2;ch++)signal.setSample(ch,k,start+k<N?source[size_t(ch)][size_t(start+k)]:0.f);
+    p.processBlock(signal,midi);
+    for(int k=0;k<block;k++){const int index=start+k-latency;if(index>=0&&index<N)for(int ch=0;ch<2;ch++)result[size_t(ch)][size_t(index)]=signal.getSample(ch,k);}
+   }
+   return result;
+  };
+  auto csvFile=dir.getChildFile("acoustic-metrics.csv");csvFile.deleteFile();juce::FileOutputStream csv(csvFile);
+  if(!csv.openedOk()||!csv.writeText("model,factor,drive,rms,peak,dc,crest_db,delta_rms,matched_gain_db\n",false,false,"\n"))return 213;
+  const auto baseline=stats(dry);
+  // Common gain leaves headroom while retaining actual output level differences.
+  if(!writeWav("acoustic-dry.wav",dry,.5))return 214;
+  auto save=[&](int model,int factor,float drive,bool matched){
+   auto result=render(model,factor,drive,dry);auto st=stats(result);
+   if(!std::isfinite(st[0])||!std::isfinite(st[1])||!std::isfinite(st[2])||st[0]<=0||st[1]<=0||st[1]>2.)return false;
+   double delta=0;for(int ch=0;ch<2;ch++)for(int i=0;i<N;i++){const double v=double(result[size_t(ch)][size_t(i)])-dry[size_t(ch)][size_t(i)];delta+=v*v;}
+   const double gain=baseline[0]/st[0];const double crest=20*std::log10(st[1]/st[0]);
+   const auto name="acoustic-model-"+juce::String(model+1).paddedLeft('0',2)+"-x"+juce::String(1<<factor)+"-drive"+juce::String(int(drive));
+   if(!writeWav(name+".wav",result,.5))return false;
+   if(matched&&!writeWav(name+"-rms-matched.wav",result,.5*gain))return false;
+   return csv.writeText(juce::String::formatted("%d,%d,%.0f,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g",model+1,1<<factor,double(drive),st[0],st[1],st[2],crest,std::sqrt(delta/(2*N)),20*std::log10(gain))+"\n",false,false,"\n");
+  };
+  for(int id=0;id<80;id++)if(!save(id,0,12,id%8==0))return 215;
+  for(int id:{0,32,72})for(int factor:{1,2})for(float drive:{6.f,18.f})if(!save(id,factor,drive,false))return 216;
+  csv.flush();if(!csv.getStatus().wasOk())return 217;
+  std::cout<<"ACOUSTIC_EVIDENCE 80 model renders, 12 factor/drive comparisons, 10 RMS-matched versions and dry reference; synthetic stimulus, not listening certification"<<std::endl;
+  return 0;
+ }
  static int fullState(){
   MagnetoProcessor source,restored;
   const auto params=source.getParameters();
@@ -692,6 +758,7 @@ int main(int argc,char** argv){
   if(int code=MagnetoNativeQA::boundedNativeTransitions())return code;
   if(int code=MagnetoNativeQA::fullRackAllFactors())return code;
   if(int code=MagnetoNativeQA::magneticEndurance())return code;
+  if(int code=MagnetoNativeQA::acousticEvidence(dir))return code;
  if(int code=MagnetoNativeQA::fullState())return code;
  if(int code=MagnetoNativeQA::tenPages(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);

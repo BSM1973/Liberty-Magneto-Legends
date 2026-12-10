@@ -25,6 +25,21 @@ jobs:
           for page in rack machines lab routing modulation analyzers presets intelligence history settings; do for size in 960x600 1280x800 1568x986 1870x1176; do test -s "captures/ten-$page-$size.png" || exit 1; done; done
           for state in before playing stopped; do test -s "captures/eight-$state.png" || exit 1; done
           for category in 01 02 03 04 05 06 07 08 09 10; do test -s "captures/catalog-$category.png" || exit 1; done
+      - name: Verify acoustic evidence
+        run: |
+          test -s captures/acoustic-metrics.csv
+          test -s captures/acoustic-dry.wav
+          test "$(find captures -name 'acoustic-*.wav' | wc -l | tr -d ' ')" = 103
+          test "$(wc -l < captures/acoustic-metrics.csv | tr -d ' ')" = 93
+      - name: Preserve acoustic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: magneto-acoustic-evaluation-0.2.12
+          path: |
+            captures/acoustic-*.wav
+            captures/acoustic-metrics.csv
+          if-no-files-found: warn
       - name: Preserve native evidence even if qualification fails
         if: always()
         uses: actions/upload-artifact@v4
