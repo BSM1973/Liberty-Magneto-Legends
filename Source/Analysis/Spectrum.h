@@ -24,7 +24,7 @@ public:
  // Reset must be called outside concurrent audio writes, as before.
  void reset() noexcept {
   used=0;writing=1;
-  for(auto& bank:banks){bank.generation.fetch_add(1);for(auto& x:bank.samples)x.store(0);bank.generation.fetch_add(1);}
+  for(auto& bank:banks){const unsigned odd=bank.generation.load()|1u;bank.generation.store(odd);for(auto& x:bank.samples)x.store(0);bank.generation.store(odd+1u);}
   published.store(0);
  }
  void push(float sample) noexcept {
