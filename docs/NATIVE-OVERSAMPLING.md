@@ -1,0 +1,3 @@
+# v0.2.10.8 — native oversampling candidate
+
+Selectable 1/2/4/8/16x; latched at prepareToPlay, nonautomatable and default 1x. Existing validated FIR resampler around tape nonlinearity only. Head EQ and hiss remain base-rate. Every slot has fixed 48 samples latency above 1x, total 384; parallel paths padded by 192 and global dry/direct aligned. Wow latency additive. FIR memory allocated only in prepareToPlay; model transitions reset already configured engines. 280 native signal cases in addition to prior spectral alias tests. CPU certification, oversampled model-switch listening and actual hosted PDC remain open; 8x/16x intended for offline evaluation. Legacy mode at >1x is delayed, not itself oversampled. No calibrated hardware emulation claimed.

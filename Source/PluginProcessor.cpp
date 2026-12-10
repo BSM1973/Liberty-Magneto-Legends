@@ -10,7 +10,7 @@ MagnetoProcessor::MagnetoProcessor()
     output = parameters.getRawParameterValue("output");
     mix = parameters.getRawParameterValue("mix");
     width = parameters.getRawParameterValue("width");masterActive=parameters.getRawParameterValue("master_active");routing=parameters.getRawParameterValue("master_routing");protection=parameters.getRawParameterValue("master_protect");deltaParam=parameters.getRawParameterValue("monitor_delta");routeBalance=parameters.getRawParameterValue("route_balance");routeDirect=parameters.getRawParameterValue("route_direct");
-    experimentalParam=parameters.getRawParameterValue("experimental_magnetic");magneticNoiseParam=parameters.getRawParameterValue("magnetic_noise");wowModeParam=parameters.getRawParameterValue("wow_mode");wowDepthParam=parameters.getRawParameterValue("wow_depth");modRate=parameters.getRawParameterValue("mod_rate");modDepth=parameters.getRawParameterValue("mod_depth");modShape=parameters.getRawParameterValue("mod_shape");
+    experimentalParam=parameters.getRawParameterValue("experimental_magnetic");magneticNoiseParam=parameters.getRawParameterValue("magnetic_noise");wowModeParam=parameters.getRawParameterValue("wow_mode");wowDepthParam=parameters.getRawParameterValue("wow_depth");oversamplingParam=parameters.getRawParameterValue("magnetic_oversampling");modRate=parameters.getRawParameterValue("mod_rate");modDepth=parameters.getRawParameterValue("mod_depth");modShape=parameters.getRawParameterValue("mod_shape");
     for(int i=0;i<8;i++)modRoutes[size_t(i)]=parameters.getRawParameterValue(slotId(i,"mod_drive"));
     for(int i=0;i<8;i++){auto& s=slotDSP[size_t(i)];s.in=parameters.getRawParameterValue(slotId(i,"input"));s.drive=parameters.getRawParameterValue(slotId(i,"drive"));s.out=parameters.getRawParameterValue(slotId(i,"output"));s.wet=parameters.getRawParameterValue(slotId(i,"mix"));s.enabled=parameters.getRawParameterValue(slotId(i,"active"));s.model=parameters.getRawParameterValue(slotId(i,"model"));}
 }
@@ -45,6 +45,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout MagnetoProcessor::layout() {
     p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"magnetic_noise",1},"Magnetic profile hiss",false));
     p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"wow_mode",1},"Wow and flutter (audio restart required)",false,juce::AudioParameterBoolAttributes().withAutomatable(false)));
     p.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"wow_depth",1},"Wow and flutter depth",juce::NormalisableRange<float>{0,100,.1f},50));
+    p.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"magnetic_oversampling",1},"Magnetic oversampling (audio restart required)",juce::StringArray{"1x","2x","4x","8x","16x"},0,juce::AudioParameterChoiceAttributes().withAutomatable(false)));
     return p;
 }
 bool MagnetoProcessor::isBusesLayoutSupported(const BusesLayout& b) const {
@@ -59,7 +60,12 @@ void MagnetoProcessor::prepareToPlay(double rate, int) {
     // The latency mode is latched outside the audio callback; depth is automatable.
     wowPrepared=wowModeParam->load()>.5f;
     if(wowPrepared){wowWet.prepare(rate,.35,.08,1);wowDry.prepare(rate,0,0,0);}
-    setLatencySamples(wowPrepared?wowWet.latency():0);
+    oversamplingFactor=1<<juce::jlimit(0,4,int(oversamplingParam->load()));
+    const unsigned slotLatency=oversamplingFactor==1?0u:48u;
+    for(auto& slot:experimentalStages)for(auto& path:slot)for(auto& channel:path)channel.configureOversampling(oversamplingFactor);
+    for(auto& slot:legacyDelays)for(auto& path:slot)for(auto& channel:path)channel.prepare(slotLatency);
+    for(int ch=0;ch<2;ch++){parallelAlignA[size_t(ch)].prepare(4*slotLatency);parallelAlignB[size_t(ch)].prepare(4*slotLatency);rackDryDelay[size_t(ch)].prepare(8*slotLatency);rackDirectDelay[size_t(ch)].prepare(8*slotLatency);}
+    setLatencySamples(int(8*slotLatency)+(wowPrepared?wowWet.latency():0));
     wowDepthFade.reset(rate,.02);wowDepthFade.setCurrentAndTargetValue(wowDepthParam->load()*.01f);
     experimentalRate=rate;magneticNoiseFade.reset(rate,.02);magneticNoiseFade.setCurrentAndTargetValue(magneticNoiseParam->load());experimentalFade.reset(rate,.02);experimentalFade.setCurrentAndTargetValue(experimentalParam->load());
     for(int j=0;j<8;j++)prepareExperimentalSlot(j,juce::jlimit(0,79,int(slotDSP[size_t(j)].model->load())));
@@ -94,7 +100,7 @@ void MagnetoProcessor::processInternal(juce::AudioBuffer<float>& buffer,bool hos
     float magneticTarget=experimentalParam->load();
     bool starting=magneticTarget>.5f&&experimentalFade.getCurrentValue()==0;
     experimentalFade.setTargetValue(magneticTarget);magneticNoiseFade.setTargetValue(magneticNoiseParam->load());
-    if(magneticTarget>.5f||experimentalFade.getCurrentValue()>0)for(int j=0;j<8;j++){int model=juce::jlimit(0,79,int(slotDSP[size_t(j)].model->load()));if(starting)prepareExperimentalSlot(j,model);else if(experimentalModels[size_t(j)]!=model){experimentalModels[size_t(j)]=model;for(auto& path:experimentalStages[size_t(j)])for(auto& channel:path)channel.request(model);}}
+    if(oversamplingFactor>1||magneticTarget>.5f||experimentalFade.getCurrentValue()>0)for(int j=0;j<8;j++){int model=juce::jlimit(0,79,int(slotDSP[size_t(j)].model->load()));if(starting&&oversamplingFactor==1)prepareExperimentalSlot(j,model);else if(experimentalModels[size_t(j)]!=model){experimentalModels[size_t(j)]=model;for(auto& path:experimentalStages[size_t(j)])for(auto& channel:path)channel.request(model);}}
     double slotSum[8][2]{};
     for(auto&s:slotDSP){s.a.setTargetValue(magneto::dbToLinear(s.in->load()));s.b.setTargetValue(s.drive->load());s.c.setTargetValue(magneto::dbToLinear(s.out->load()));s.d.setTargetValue(s.wet->load()*.01f);s.e.setTargetValue(s.enabled->load());}
     auto data = buffer.getArrayOfWritePointers();
@@ -116,14 +122,18 @@ void MagnetoProcessor::processInternal(juce::AudioBuffer<float>& buffer,bool hos
         for(int ch=0;ch<channels;ch++)branchB[ch]=data[ch][i];
         for(int j=0;j<8;j++){auto&s=slotDSP[size_t(j)];float a=s.a.getNextValue(),b=magneto::mod::drive(s.b.getNextValue(),depth,modRouteSmooth[size_t(j)].getNextValue(),smoothWave),c=s.c.getNextValue(),d=s.d.getNextValue(),e=s.e.getNextValue();
           for(int ch=0;ch<channels;ch++){
-            float x=data[ch][i], y=magneto::rack::processStage(x,a,b,c,d,e);if(magneticNow>0)y=magneto::mix(y,experimentalStages[size_t(j)][0][size_t(ch)].process(x,a,b,c,d,e,noiseNow),magneticNow);
+            float x=data[ch][i], y=legacyDelays[size_t(j)][0][size_t(ch)].process(magneto::rack::processStage(x,a,b,c,d,e));if(oversamplingFactor>1||magneticNow>0){float mag=experimentalStages[size_t(j)][0][size_t(ch)].process(x,a,b,c,d,e,noiseNow);if(magneticNow>0)y=magneto::mix(y,mag,magneticNow);}
             float measuredIn=x,measuredOut=y;
-            if(j>=4){float px=branchB[ch],py=magneto::rack::processStage(px,a,b,c,d,e);if(magneticNow>0)py=magneto::mix(py,experimentalStages[size_t(j)][1][size_t(ch)].process(px,a,b,c,d,e,noiseNow),magneticNow);branchB[ch]=py;measuredIn=magneto::mix(x,px,route);measuredOut=magneto::mix(y,py,route);}
+            if(j>=4){float px=branchB[ch],py=legacyDelays[size_t(j)][1][size_t(ch)].process(magneto::rack::processStage(px,a,b,c,d,e));if(oversamplingFactor>1||magneticNow>0){float mag=experimentalStages[size_t(j)][1][size_t(ch)].process(px,a,b,c,d,e,noiseNow);if(magneticNow>0)py=magneto::mix(py,mag,magneticNow);}branchB[ch]=py;measuredIn=magneto::mix(x,px,route);measuredOut=magneto::mix(y,py,route);}
             data[ch][i]=y;slotSum[j][0]+=double(measuredIn)*measuredIn;slotSum[j][1]+=double(measuredOut)*measuredOut;
             if(j==3)branchA[ch]=y;
           }
         }
-        for(int ch=0;ch<channels;ch++)data[ch][i]=magneto::rack::advancedRoute(data[ch][i],branchA[ch],branchB[ch],drySample[ch]*in,route,bal,direct);
+        for(int ch=0;ch<channels;ch++){
+            const float directSignal=rackDirectDelay[size_t(ch)].process(drySample[ch]*in);
+            drySample[ch]=rackDryDelay[size_t(ch)].process(drySample[ch]);
+            data[ch][i]=magneto::rack::advancedRoute(data[ch][i],parallelAlignA[size_t(ch)].process(branchA[ch]),parallelAlignB[size_t(ch)].process(branchB[ch]),directSignal,route,bal,direct);
+        }
         // Global transport stage: keep dry, delta and master bypass at the same nominal latency.
         const float wowDepth=wowDepthFade.getNextValue();
         if(wowPrepared&&channels>0){

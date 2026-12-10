@@ -10,6 +10,7 @@ class ModelTransition {
  bool fading=false;
  double rate=48000;uint32_t seed=123;
 public:
+ void configureOversampling(int factor){for(auto& engine:engines)engine.configureOversampling(factor);}
  void prepare(double sr,int id,uint32_t s=123u) noexcept {
   rate=std::clamp(std::isfinite(sr)?sr:48000.,8000.,384000.);
   seed=s;length=std::max(2,int(std::ceil(rate*.02)));

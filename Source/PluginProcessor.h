@@ -20,7 +20,7 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return getLatencySamples()>0?.007:0.0; }
+    double getTailLengthSeconds() const override { return getLatencySamples()>0?.06:0.0; }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram(int) override {}
@@ -58,6 +58,11 @@ private:
     std::atomic<float>* experimentalParam=nullptr,* magneticNoiseParam=nullptr;
     juce::SmoothedValue<float> experimentalFade,magneticNoiseFade;
     double experimentalRate=48000;
+    int oversamplingFactor=1;
+    std::atomic<float>* oversamplingParam=nullptr;
+    std::array<std::array<std::array<magneto::magnetic::FixedDelay<48>,2>,2>,8> legacyDelays;
+    std::array<magneto::magnetic::FixedDelay<192>,2> parallelAlignA,parallelAlignB;
+    std::array<magneto::magnetic::FixedDelay<384>,2> rackDryDelay,rackDirectDelay;
     magneto::magnetic::AlignedWowFlutter wowWet,wowDry;
     std::atomic<float>* wowModeParam=nullptr,*wowDepthParam=nullptr;
     juce::SmoothedValue<float> wowDepthFade;
