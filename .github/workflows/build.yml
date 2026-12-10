@@ -54,8 +54,38 @@ jobs:
             lipo "$bundle/Contents/MacOS/$exe" -archs
             lipo "$bundle/Contents/MacOS/$exe" -verify_arch arm64 x86_64
           done
-          mkdir -p "$HOME/Library/Audio/Plug-Ins/Components"
-          ditto "$au" "$HOME/Library/Audio/Plug-Ins/Components/MAGNETO LEGENDS.component"
+          # Validate the actual generated registration metadata before discovery.
+          plist="$au/Contents/Info.plist"
+          /usr/bin/plutil -lint "$plist"
+          /usr/libexec/PlistBuddy -c 'Print AudioComponents' "$plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print AudioComponents:0:type' "$plist")" = aufx
+          test "$(/usr/libexec/PlistBuddy -c 'Print AudioComponents:0:subtype' "$plist")" = MgLg
+          test "$(/usr/libexec/PlistBuddy -c 'Print AudioComponents:0:manufacturer' "$plist")" = Lbms
+          # Local CI signing only; not a Developer ID signature or notarization.
+          /usr/bin/codesign --force --sign - "$au"
+          /usr/bin/codesign --verify --strict --verbose=2 "$au"
+          # Use the system component directory on the ephemeral runner.
+          target="/Library/Audio/Plug-Ins/Components/MAGNETO LEGENDS.component"
+          sudo mkdir -p "/Library/Audio/Plug-Ins/Components"
+          sudo ditto "$au" "$target"
+          /usr/bin/codesign --verify --strict "$target"
+          # Registration is asynchronous; refresh the current user's registrar.
+          /usr/bin/killall -TERM AudioComponentRegistrar 2>/dev/null || true
+          found=0
+          for attempt in $(seq 1 12); do
+            /usr/bin/auval -a > au-components.txt 2>&1 || true
+            if grep -E "aufx[[:space:]]+MgLg[[:space:]]+Lbms" au-components.txt; then
+              found=1
+              break
+            fi
+            echo "Waiting for AudioComponent registration, attempt $attempt/12"
+            sleep 5
+          done
+          if [ "$found" != 1 ]; then
+            cat au-components.txt
+            echo "::error::MAGNETO LEGENDS AU not registered"
+            exit 1
+          fi
           /usr/bin/auval -v aufx MgLg Lbms
       - name: Verify Windows x64 bundle binaries
         if: runner.os == 'Windows'
