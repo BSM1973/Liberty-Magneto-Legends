@@ -22,7 +22,7 @@ jobs:
           for size in 1870x1176 960x600; do test -s "captures/lab-$size.png" || exit 1; done
           test -s "captures/settings-1870x1176.png" || exit 1
           for page in routing modulation analyzers presets intelligence; do test -s "captures/$page-1870x1176.png" || exit 1; done
-          for page in rack machines lab routing modulation analyzers presets intelligence history settings; do for size in 960x600 1280x800 1568x986 1870x1176; do test -s "captures/ten-$page-$size.png" || exit 1; done; done
+          for page in rack machines lab routing modulation analyzers presets intelligence history settings; do for size in 960x600 1280x800 1366x768 1568x986 1870x1176 1920x1080; do test -s "captures/ten-$page-$size.png" || exit 1; done; done
           for state in before playing stopped; do test -s "captures/eight-$state.png" || exit 1; done
           for category in 01 02 03 04 05 06 07 08 09 10; do test -s "captures/catalog-$category.png" || exit 1; done
       - name: Verify acoustic evidence
@@ -35,7 +35,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: magneto-acoustic-evaluation-0.2.12
+          name: magneto-acoustic-evaluation-0.2.13
           path: |
             captures/acoustic-*.wav
             captures/acoustic-metrics.csv

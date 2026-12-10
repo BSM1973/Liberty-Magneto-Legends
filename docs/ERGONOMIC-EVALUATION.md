@@ -1,0 +1,3 @@
+# v0.2.13 — ergonomic evaluation candidate
+
+Compact tab labels below 1280 pixels, full French tooltips and accessibility titles on rack controls, key settings, tabs and transport; adaptive master and lab slider value widths; catalog category rows use available height. Correct outdated drive and experimental DSP captions. No changes to the audio engine or parameter IDs. Existing native captures retained, add 1366x768 and 1920x1080 for 60 page/size screenshots. Validate visible interactive control containment and pairwise non-overlap inside the content band, plus rack/lab value widths and tooltip availability. Native screenshots are evidence, not subjective usability certification. DAW listening and real-time qualification remain open.

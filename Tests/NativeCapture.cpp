@@ -498,7 +498,7 @@ struct MagnetoNativeQA {
   std::array<juce::Component*,10> probes{&e.cards[0].machine,&e.machineSearch,&e.labSlot,&e.routeMode,&e.lfoShape,&e.deltaButton,&e.presetLabSlot,&e.advisorSlot,&e.historyModel,&e.settingsAnimations};
   juce::PNGImageFormat png;
   int count=0;
-  for(auto size:{std::pair<int,int>{960,600},{1280,800},{1568,986},{1870,1176}}){
+  for(auto size:{std::pair<int,int>{960,600},{1280,800},{1366,768},{1568,986},{1870,1176},{1920,1080}}){
    e.setSize(size.first,size.second);
    for(int page=0;page<10;page++){
     if(!e.tabs[size_t(page)].onClick)return 113;
@@ -511,13 +511,25 @@ struct MagnetoNativeQA {
     if(e.settingsNoise.isVisible()!=(page==9)||e.settingsWow.isVisible()!=(page==9)||e.settingsWowDepth.isVisible()!=(page==9))return 147;
     if(page==9){auto a=e.settingsWow.getBounds(),b=e.settingsWowDepth.getBounds();if(a.getHeight()<8||b.getHeight()<8||!content.contains(a)||!content.contains(b)||a.intersects(b)||a.intersects(e.settingsAnimations.getBounds()))return 155;}
     if(page==9){auto b=e.settingsNoise.getBounds();if(b.getHeight()<8||!content.contains(b)||b.intersects(e.settingsMagnetic.getBounds()))return 148;}
-    for(int j=0;j<10;j++)if(e.tabs[size_t(j)].getToggleState()!=(j==page))return 116;
+    for(int j=0;j<10;j++)if(e.tabs[size_t(j)].getToggleState()!=(j==page)||e.tabs[size_t(j)].getTooltip().isEmpty())return 116;
+    // Inspect all visible interactive direct children inside the content band.
+    std::vector<juce::Component*> controls;
+    for(int j=0;j<e.getNumChildComponents();j++){
+     auto* el=e.getChildComponent(j);if(!el->isVisible())continue;
+     if(!dynamic_cast<juce::Button*>(el)&&!dynamic_cast<juce::Slider*>(el)&&!dynamic_cast<juce::ComboBox*>(el)&&!dynamic_cast<juce::TextEditor*>(el)&&!dynamic_cast<juce::ScrollBar*>(el))continue;
+     const auto b=el->getBounds();if(!b.intersects(content))continue;
+     if(!content.contains(b)||b.getWidth()<8||b.getHeight()<8){std::cerr<<"UI bounds page="<<page+1<<" size="<<size.first<<"x"<<size.second<<" "<<b.toString()<<std::endl;return 218;}
+     for(auto* prev:controls)if(prev->getBounds().intersects(b)){std::cerr<<"UI overlap page="<<page+1<<" size="<<size.first<<"x"<<size.second<<" "<<prev->getBounds().toString()<<" / "<<b.toString()<<std::endl;return 219;}
+     controls.push_back(el);
+    }
+    if(page==0)for(auto& card:e.cards){if(card.machine.getTooltip().isEmpty()||card.speed.getTooltip().isEmpty())return 220;for(auto& knob:card.controls)if(knob.getTooltip().isEmpty()||knob.getTextBoxWidth()>knob.getWidth())return 221;}
+    if(page==2)for(auto& knob:e.labKnobs)if(knob.getTooltip().isEmpty()||knob.getTextBoxWidth()>knob.getWidth())return 222;
     auto image=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);
     auto file=dir.getChildFile("ten-"+juce::String(names[page])+"-"+juce::String(size.first)+"x"+juce::String(size.second)+".png");file.deleteFile();juce::FileOutputStream stream(file);
     if(!image.isValid()||!stream.openedOk()||!png.writeImageToStream(image,stream))return 117;stream.flush();++count;
    }
   }
-  p.parameters.replaceState(saved);e.tabs[0].onClick();std::cout<<count<<" native page/size navigation captures completed"<<std::endl;return count==40?0:118;
+  p.parameters.replaceState(saved);e.tabs[0].onClick();std::cout<<count<<" native page/size navigation captures completed"<<std::endl;return count==60?0:118;
  }
  static int compact(MagnetoEditor& e){
   for(auto size:{std::pair<int,int>{960,600},{1280,800},{1568,986},{1870,1176}}){

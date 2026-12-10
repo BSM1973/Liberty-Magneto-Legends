@@ -40,6 +40,7 @@ private:
   magneto::transport::Reels reels;
  };
  magneto::ui::AnalogLook analogLook;
+ juce::TooltipWindow helpTips{nullptr,650};
  std::array<Card,8> cards;
  juce::TextButton play{"Play"},stop{"Stop"},pause{"Pause"},rewind{"Rewind"},fast{"Forward"};
  magneto::transport::Mode transportMode=magneto::transport::Mode::stop;
