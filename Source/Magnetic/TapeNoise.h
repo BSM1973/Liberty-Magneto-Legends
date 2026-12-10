@@ -11,8 +11,9 @@ public:
   cutoff=std::clamp(std::isfinite(cutoff)?cutoff:1500.,0.,sr*.45);
   alpha=cutoff>0?std::exp(-6.283185307179586*cutoff/sr):0;
   variance=cutoff>0?std::sqrt((1+alpha)/2):1;
-  initial=seed?seed:1;reset();
+  reseed(seed);
  }
+ void reseed(uint32_t seed) noexcept {initial=seed?seed:1;reset();}
  void reset() noexcept {state=initial;low=0;}
  float process(float gain) noexcept {
   state^=state<<13;state^=state>>17;state^=state<<5;

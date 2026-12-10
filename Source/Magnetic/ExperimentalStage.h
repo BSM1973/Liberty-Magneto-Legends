@@ -4,15 +4,31 @@
 #include <cmath>
 #include <algorithm>
 namespace magneto::magnetic {
-// Native 1x candidate; no dynamic allocation, independent per-slot/path/channel.
-// Model changes currently reset memory at block boundaries, not crossfaded.
+// Prepared at the base audio rate; reusable zero-state coefficients.
+struct PreparedStage {
+ TapeFormulation tape;HeadBump head;TapeNoise noise;
+ float amount=0,noiseRms=0;double dcPole=0;
+ void prepare(double rate,int id) noexcept {
+  auto p=machineDSP(id);amount=p.amount;noiseRms=p.noiseRms;
+  noise.prepare(rate,123u);tape.prepare(p.formulation);head.prepare(rate,p.headHz,p.headGain,p.headQ);
+  dcPole=std::exp(-6.283185307179586*10/std::max(8000.,rate));
+ }
+};
+using PreparedStageBank=std::array<PreparedStage,80>;
+// Native candidate with preallocated per-channel histories; crossfades are
+// managed by ModelTransition. Cached coefficients avoid transcendental
+// preparation work on the audio thread.
 class ExperimentalStage {
  TapeFormulation tape;HeadBump head;TapeNoise noise;Oversampler os;FixedDelay<48> dryDelay,drivenDelay;float profileAmount=0,profileNoise=0;double dcPole=0,previousInput=0,previousOutput=0;
 public:
  void configureOversampling(int factor){os.prepare(factor);dryDelay.prepare(unsigned(os.latency()));drivenDelay.prepare(unsigned(os.latency()));}
  void prepare(double rate,int id,uint32_t seed=123u) noexcept {
-  os.reset();dryDelay.reset();drivenDelay.reset();auto p=machineDSP(id);profileAmount=p.amount;profileNoise=p.noiseRms;noise.prepare(rate,seed);tape.prepare(p.formulation);head.prepare(rate,p.headHz,p.headGain,p.headQ);
-  dcPole=std::exp(-6.283185307179586*10/std::max(8000.,rate));previousInput=previousOutput=0;
+  PreparedStage prepared;prepared.prepare(rate,id);prepareCached(prepared,seed);
+ }
+ void prepareCached(const PreparedStage& p,uint32_t seed=123u) noexcept {
+  os.reset();dryDelay.reset();drivenDelay.reset();
+  tape=p.tape;head=p.head;noise=p.noise;noise.reseed(seed);
+  profileAmount=p.amount;profileNoise=p.noiseRms;dcPole=p.dcPole;previousInput=previousOutput=0;
  }
  float process(float x,float in,float drive,float out,float mix,float active,float noiseMix=0.f) noexcept {
   const float inputDriven=x*in;

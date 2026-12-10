@@ -56,6 +56,7 @@ private:
     std::array<SlotDSP,8> slotDSP;
     std::array<std::array<std::array<magneto::magnetic::ModelTransition,2>,2>,8> experimentalStages;
     std::array<int,8> experimentalModels{};
+    magneto::magnetic::PreparedStageBank preparedStageBank;
     magneto::magnetic::TransitionBudget transitionBudget;
     friend struct MagnetoNativeQA;
     std::atomic<float>* experimentalParam=nullptr,* magneticNoiseParam=nullptr;

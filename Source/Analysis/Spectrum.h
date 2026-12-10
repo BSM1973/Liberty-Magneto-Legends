@@ -18,11 +18,27 @@ inline Bins spectrum(const Frame& x){
 }
 // Single audio writer, message-thread reader. No allocation, locks or FFT on audio thread.
 class Capture {
- Frame staging{};int used=0;std::array<std::atomic<float>,N> published{};std::atomic<unsigned> generation{0};
+ struct Bank{std::array<std::atomic<float>,N> samples{};std::atomic<unsigned> generation{0};};
+ std::array<Bank,2> banks{};int used=0;unsigned writing=1;std::atomic<unsigned> published{0};
 public:
- void reset() noexcept {used=0;generation.fetch_add(1);for(auto& x:published)x.store(0);generation.fetch_add(1);}
- void push(float sample) noexcept {staging[size_t(used++)]=sample;if(used==N){generation.fetch_add(1);for(int i=0;i<N;i++)published[i].store(staging[i]);generation.fetch_add(1);used=0;}}
- bool snapshot(Frame& out) const noexcept {auto g=generation.load();if(g&1)return false;for(int i=0;i<N;i++)out[i]=published[i].load();return g==generation.load();}
+ // Reset must be called outside concurrent audio writes, as before.
+ void reset() noexcept {
+  used=0;writing=1;
+  for(auto& bank:banks){bank.generation.fetch_add(1);for(auto& x:bank.samples)x.store(0);bank.generation.fetch_add(1);}
+  published.store(0);
+ }
+ void push(float sample) noexcept {
+  auto& bank=banks[writing];
+  if(used==0)bank.generation.fetch_add(1);
+  bank.samples[size_t(used++)].store(sample);
+  if(used==N){bank.generation.fetch_add(1);published.store(writing);writing=1u-writing;used=0;}
+ }
+ bool snapshot(Frame& out) const noexcept {
+  const auto index=published.load();const auto& bank=banks[index];const auto g=bank.generation.load();
+  if(g&1)return false;
+  for(int i=0;i<N;i++)out[i]=bank.samples[size_t(i)].load();
+  return g==bank.generation.load()&&index==published.load();
+ }
 };
 inline float delta(float processed,float dry,float amount) noexcept {return processed-amount*dry;}
 }

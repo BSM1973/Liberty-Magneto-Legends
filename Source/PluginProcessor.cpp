@@ -74,7 +74,8 @@ void MagnetoProcessor::prepareToPlay(double rate, int) {
     if(wowPrepared){wowWet.prepare(rate,.35,.08,1,true);wowDry.prepare(rate,0,0,0);}
     oversamplingFactor=1<<juce::jlimit(0,4,int(oversamplingParam->load()));
     const unsigned slotLatency=oversamplingFactor==1?0u:48u;
-    for(auto& slot:experimentalStages)for(auto& path:slot)for(auto& channel:path)channel.configureOversampling(oversamplingFactor);
+    for(int id=0;id<80;id++)preparedStageBank[size_t(id)].prepare(rate,id);
+    for(auto& slot:experimentalStages)for(auto& path:slot)for(auto& channel:path){channel.configureOversampling(oversamplingFactor);channel.setPreparedBank(&preparedStageBank);}
     for(auto& slot:legacyDelays)for(auto& path:slot)for(auto& channel:path)channel.prepare(slotLatency);
     for(int ch=0;ch<2;ch++){parallelAlignA[size_t(ch)].prepare(4*slotLatency);parallelAlignB[size_t(ch)].prepare(4*slotLatency);rackDryDelay[size_t(ch)].prepare(8*slotLatency);rackDirectDelay[size_t(ch)].prepare(8*slotLatency);}
     setLatencySamples(int(8*slotLatency)+(wowPrepared?wowWet.latency():0));
