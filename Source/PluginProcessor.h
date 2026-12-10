@@ -5,6 +5,7 @@
 #include "Analysis/Spectrum.h"
 #include "Modulation/LFO.h"
 #include "Magnetic/ModelTransition.h"
+#include "Magnetic/TransitionBudget.h"
 #include "Magnetic/AlignedWowFlutter.h"
 class MagnetoProcessor final : public juce::AudioProcessor {
 public:
@@ -55,6 +56,8 @@ private:
     std::array<SlotDSP,8> slotDSP;
     std::array<std::array<std::array<magneto::magnetic::ModelTransition,2>,2>,8> experimentalStages;
     std::array<int,8> experimentalModels{};
+    magneto::magnetic::TransitionBudget transitionBudget;
+    friend struct MagnetoNativeQA;
     std::atomic<float>* experimentalParam=nullptr,* magneticNoiseParam=nullptr;
     juce::SmoothedValue<float> experimentalFade,magneticNoiseFade;
     double experimentalRate=48000;

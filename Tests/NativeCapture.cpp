@@ -262,10 +262,10 @@ struct MagnetoNativeQA {
    for(int n=0;n<112;n++){
     if(n==48)for(int j=0;j<8;j++)set(MagnetoProcessor::slotId(j,"model"),float(79-j*10));
     for(int i=0;i<block;i++){signal.setSample(0,i,float(.2*std::sin(.041*(n*block+i))));signal.setSample(1,i,float(.2*std::cos(.053*(n*block+i))));}
-    auto start=Clock::now();p.processBlock(signal,midi);double pct=100*std::chrono::duration<double>(Clock::now()-start).count()*sr/block;
+    const bool transitionBefore=p.transitionBudget.busy();auto start=Clock::now();p.processBlock(signal,midi);double pct=100*std::chrono::duration<double>(Clock::now()-start).count()*sr/block;
     for(int ch=0;ch<2;ch++)for(int i=0;i<block;i++)if(!std::isfinite(signal.getSample(ch,i)))return 196;
     if(n>=16){times.push_back(pct);if(pct>100)++late;
-     const bool inTransition=n>=48&&((n-48)*block)<int(std::ceil(sr*.02));
+     const bool inTransition=factor==0?(n>=48&&((n-48)*block)<int(std::ceil(sr*.02))):transitionBefore||p.transitionBudget.busy()||n==48;
      if(inTransition){++transitionBlocks;transitionMax=std::max(transitionMax,pct);if(pct>100)++transitionLate;}
      else{++steadyBlocks;steadyMax=std::max(steadyMax,pct);if(pct>100)++steadyLate;}}
    }
@@ -274,6 +274,37 @@ struct MagnetoNativeQA {
    ++cases;
   }
   std::cout<<cases<<" eight-slot magnetic load cases, timings observational only"<<std::endl;return 0;
+ }
+ static int boundedNativeTransitions(){
+  using Clock=std::chrono::steady_clock;int cases=0;
+  for(double sr:{96000.,192000.})for(int route=0;route<2;route++){
+   std::vector<float> reference;
+   for(int block:{32,64}){
+    MagnetoProcessor p;auto set=[&](juce::String key,float v){auto* a=p.parameters.getParameter(key);a->setValueNotifyingHost(a->convertTo0to1(v));};
+    for(int j=0;j<8;j++){set(MagnetoProcessor::slotId(j,"active"),1);set(MagnetoProcessor::slotId(j,"model"),float(j));set(MagnetoProcessor::slotId(j,"drive"),12);}
+    set("experimental_magnetic",1);set("magnetic_oversampling",1);set("master_routing",float(route));set("magnetic_noise",1);p.prepareToPlay(sr,block);
+    if(p.getLatencySamples()!=384)return 197;
+    const int N=int(std::ceil(sr*.24/64))*64;std::vector<float> result;result.reserve(size_t(N)*2);
+    juce::AudioBuffer<float> signal(2,block);juce::MidiBuffer midi;int late=0,measured=0;double worst=0;
+    for(int i=0;i<N;i+=block){
+     if(i==2048||i==4096)for(int j=0;j<8;j++)set(MagnetoProcessor::slotId(j,"model"),float((i==2048?20:70)-j));
+     for(int k=0;k<block;k++){signal.setSample(0,k,float(.2*std::sin(.041*(i+k))));signal.setSample(1,k,float(.2*std::cos(.053*(i+k))));}
+     auto begin=Clock::now();p.processBlock(signal,midi);double pct=100*std::chrono::duration<double>(Clock::now()-begin).count()*sr/block;
+     if(i>=2048){++measured;if(pct>100)++late;worst=std::max(worst,pct);}
+     unsigned count=0;for(unsigned j=0;j<8;j++){
+      auto& slot=p.experimentalStages[j];bool active=slot[0][0].transitioning();if(active)++count;
+      if(slot[0][1].transitioning()!=active||(j>=4&&(slot[1][0].transitioning()!=active||slot[1][1].transitioning()!=active)))return 198;
+     }
+     if(count>(sr>=192000.?1u:2u))return 199;
+     for(int k=0;k<block;k++)for(int ch=0;ch<2;ch++){float v=signal.getSample(ch,k);if(!std::isfinite(v))return 200;result.push_back(v);}
+    }
+    if(p.transitionBudget.busy())return 201;
+    for(unsigned j=0;j<8;j++)if(p.experimentalStages[j][0][0].activeModel()!=70-int(j))return 202;
+    if(block==32)reference=std::move(result);else if(result!=reference)return 203;
+    std::cout<<"BOUNDED_NATIVE rate="<<sr<<" block="<<block<<" route="<<route<<" deadline_exceedances="<<late<<" blocks="<<measured<<" max="<<worst<<std::endl;++cases;
+   }
+  }
+  std::cout<<cases<<" full rack queued crossfade cases passed, timing observational"<<std::endl;return 0;
  }
  static int fullState(){
   MagnetoProcessor source,restored;
@@ -573,6 +604,7 @@ int main(int argc,char** argv){
   if(int code=MagnetoNativeQA::nativeOversampling())return code;
   if(int code=MagnetoNativeQA::nativeMechanical())return code;
   if(int code=MagnetoNativeQA::magneticRealtimeMatrix())return code;
+  if(int code=MagnetoNativeQA::boundedNativeTransitions())return code;
  if(int code=MagnetoNativeQA::fullState())return code;
  if(int code=MagnetoNativeQA::tenPages(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);

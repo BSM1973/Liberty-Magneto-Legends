@@ -82,6 +82,9 @@ void MagnetoProcessor::prepareToPlay(double rate, int) {
     wowDepthFade.reset(rate,.02);wowDepthFade.setCurrentAndTargetValue(wowDepthParam->load()*.01f);
     experimentalRate=rate;magneticNoiseFade.reset(rate,.02);magneticNoiseFade.setCurrentAndTargetValue(magneticNoiseParam->load());experimentalFade.reset(rate,.02);experimentalFade.setCurrentAndTargetValue(experimentalParam->load());
     for(int j=0;j<8;j++)prepareExperimentalSlot(j,juce::jlimit(0,79,int(slotDSP[size_t(j)].model->load())));
+    // High-rate oversampled crossfades are admitted in bounded groups.
+    const unsigned transitionLimit=oversamplingFactor==1?8u:(rate>=192000.||oversamplingFactor>=8?1u:(rate>=96000.||oversamplingFactor>=4?2u:8u));
+    transitionBudget.reset(experimentalModels,experimentalStages[0][0][0].transitionSamples(),transitionLimit);
     spectrumCapture.reset();deltaFade.reset(rate,.02);deltaFade.setCurrentAndTargetValue(deltaParam->load());
     lfo.reset(rate);modRateSmooth.reset(rate,.02);modDepthSmooth.reset(rate,.02);modWaveSmooth.reset(rate,.001);modRateSmooth.setCurrentAndTargetValue(modRate->load());modDepthSmooth.setCurrentAndTargetValue(modDepth->load()*.01f);modWaveSmooth.setCurrentAndTargetValue(0);
     for(int i=0;i<8;i++){auto& sm=modRouteSmooth[size_t(i)];sm.reset(rate,.02);sm.setCurrentAndTargetValue(modRoutes[size_t(i)]->load()*.01f);}
@@ -113,11 +116,12 @@ void MagnetoProcessor::processInternal(juce::AudioBuffer<float>& buffer,bool hos
     float magneticTarget=experimentalParam->load();
     bool starting=magneticTarget>.5f&&experimentalFade.getCurrentValue()==0;
     experimentalFade.setTargetValue(magneticTarget);magneticNoiseFade.setTargetValue(magneticNoiseParam->load());
-    if(oversamplingFactor>1||magneticTarget>.5f||experimentalFade.getCurrentValue()>0)for(int j=0;j<8;j++){int model=juce::jlimit(0,79,int(slotDSP[size_t(j)].model->load()));if(starting&&oversamplingFactor==1)prepareExperimentalSlot(j,model);else if(experimentalModels[size_t(j)]!=model){experimentalModels[size_t(j)]=model;for(auto& path:experimentalStages[size_t(j)])for(auto& channel:path)channel.request(model);}}
+    if(oversamplingFactor>1||magneticTarget>.5f||experimentalFade.getCurrentValue()>0)for(int j=0;j<8;j++){int model=juce::jlimit(0,79,int(slotDSP[size_t(j)].model->load()));if(oversamplingFactor>1)transitionBudget.request(unsigned(j),model);else if(starting)prepareExperimentalSlot(j,model);else if(experimentalModels[size_t(j)]!=model){experimentalModels[size_t(j)]=model;for(auto& path:experimentalStages[size_t(j)])for(auto& channel:path)channel.request(model);}}
     double slotSum[8][2]{};
     for(auto&s:slotDSP){s.a.setTargetValue(magneto::dbToLinear(s.in->load()));s.b.setTargetValue(s.drive->load());s.c.setTargetValue(magneto::dbToLinear(s.out->load()));s.d.setTargetValue(s.wet->load()*.01f);s.e.setTargetValue(s.enabled->load());}
     auto data = buffer.getArrayOfWritePointers();
     for (int i=0; i<buffer.getNumSamples(); ++i) {
+        if(oversamplingFactor>1&&channels>0){const unsigned admitted=transitionBudget.tick();if(admitted)for(unsigned j=0;j<8;j++)if(admitted&(1u<<j)){const int model=transitionBudget.model(j);experimentalModels[j]=model;for(auto& path:experimentalStages[j])for(auto& channel:path)channel.request(model);}}
         const float in = inputGain.getNextValue(), out = outputGain.getNextValue(), m = blend.getNextValue();
         float drySample[2]{};
         for (int c=0; c<channels; ++c) {
