@@ -84,7 +84,7 @@ public:
   decimation.assign(fir.rbegin(),fir.rend());
   // Guard the symmetry assumption at prepare time. Roundoff of the analytic
   // window is negligible, but asymmetric future filters retain the full dot.
-  foldDecimation=true;for(std::size_t k=0;k<decimation.size()/2;k++)if(std::abs(decimation[k]-decimation[decimation.size()-1-k])>1.e-14){foldDecimation=false;break;}
+  foldDecimation=factor>=4;for(std::size_t k=0;k<decimation.size()/2;k++)if(std::abs(decimation[k]-decimation[decimation.size()-1-k])>1.e-14){foldDecimation=false;break;}
   if(foldDecimation)for(std::size_t k=0;k<decimation.size()/2;k++)decimation[k]=.5*(decimation[k]+decimation[decimation.size()-1-k]);
   reset();
  }

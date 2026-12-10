@@ -330,6 +330,67 @@ struct MagnetoNativeQA {
   }
   std::cout<<cases<<" eight-active-machine cases all factors, 32/64 block independence and PDC passed"<<std::endl;return 0;
  }
+ static int magneticEndurance(){
+  using Clock=std::chrono::steady_clock;
+  struct Scenario{double sr;int block,factor,seconds;};
+  const std::array<Scenario,3> scenarios{{{48000.,64,1,60},{192000.,32,0,30},{192000.,64,1,15}}};
+  for(auto s:scenarios){
+   MagnetoProcessor p;auto set=[&](juce::String key,float v){auto* a=p.parameters.getParameter(key);a->setValueNotifyingHost(a->convertTo0to1(v));};
+   for(int j=0;j<8;j++){set(MagnetoProcessor::slotId(j,"active"),1);set(MagnetoProcessor::slotId(j,"model"),float(j*10));set(MagnetoProcessor::slotId(j,"drive"),12);set(MagnetoProcessor::slotId(j,"mod_drive"),j%2?40:-40);}
+   set("experimental_magnetic",1);set("magnetic_oversampling",float(s.factor));set("magnetic_noise",1);set("wow_mode",1);set("mechanical_personality",1);set("mod_depth",35);set("mod_rate",2);p.prepareToPlay(s.sr,s.block);
+   const int latency=(s.factor?384:0)+int(std::ceil(s.sr*.004));if(p.getLatencySamples()!=latency)return 206;
+   std::array<magneto::magnetic::FixedDelay<2048>,2> dry;for(auto& d:dry)d.prepare(unsigned(latency));
+   juce::AudioBuffer<float> signal(2,s.block);juce::MidiBuffer midi;std::array<std::array<float,64>,2> expected{};
+   const int nblocks=int(std::ceil(s.sr*s.seconds/s.block)),perSecond=int(std::ceil(s.sr/s.block));
+   std::vector<double> timings;timings.reserve(size_t(nblocks));unsigned late=0,transitionLate=0,steadyLate=0,bypassed=0,changes=0;double max=0,energy=0;
+   std::array<int,8> finalModels{};for(int j=0;j<8;j++)finalModels[size_t(j)]=j*10;
+   for(int n=0;n<nblocks;n++){
+    const int epoch=n/perSecond;
+    const bool change=n>0&&n%perSecond==0&&n<nblocks-perSecond/2;
+    if(change){
+     ++changes;
+     set("master_routing",float(epoch%2));set("route_balance",float((epoch%5-2)*30));set("route_direct",float((epoch%4)*10));
+     set("wow_depth",float(20+(epoch%5)*20));set("mod_depth",float(20+(epoch%4)*15));set("mix",float(60+(epoch%3)*20));
+     for(int j=0;j<8;j++){
+      finalModels[size_t(j)]=(epoch*13+j*10)%80;
+      set(MagnetoProcessor::slotId(j,"model"),float(finalModels[size_t(j)]));
+      set(MagnetoProcessor::slotId(j,"speed"),float((epoch+j)%7));
+      set(MagnetoProcessor::slotId(j,"drive"),float(6+((epoch+j)%4)*5));
+      set(MagnetoProcessor::slotId(j,"mix"),float(60+((epoch+j)%5)*10));
+     }
+    }
+    const bool bypass=(n%(perSecond*7))>=perSecond*3&&(n%(perSecond*7))<perSecond*3+8;
+    for(int k=0;k<s.block;k++){
+     const int sample=n*s.block+k;
+     for(int ch=0;ch<2;ch++){
+      const float v=float(.22*std::sin((ch==0?.041:.053)*sample)+.08*std::cos((ch==0?.127:.191)*sample));
+      signal.setSample(ch,k,v);expected[size_t(ch)][size_t(k)]=dry[size_t(ch)].process(v);
+     }
+    }
+    const bool before=s.factor&&p.transitionBudget.busy();
+    const auto start=Clock::now();
+    if(bypass)p.processBlockBypassed(signal,midi);else p.processBlock(signal,midi);
+    const double pct=100*std::chrono::duration<double>(Clock::now()-start).count()*s.sr/s.block;
+    if(p.getLatencySamples()!=latency)return 207;
+    const bool during=change||(s.factor?(before||p.transitionBudget.busy()):(n%perSecond)*s.block<int(std::ceil(s.sr*.02))&&epoch>0);
+    timings.push_back(pct);max=std::max(max,pct);if(pct>100){++late;if(during)++transitionLate;else ++steadyLate;}
+    if(bypass)++bypassed;
+    for(int k=0;k<s.block;k++)for(int ch=0;ch<2;ch++){
+     const float v=signal.getSample(ch,k);
+     if(!std::isfinite(v))return 208;
+     if(bypass&&v!=expected[size_t(ch)][size_t(k)])return 209;
+     energy+=double(v)*v;
+    }
+   }
+   if(s.factor&&p.transitionBudget.busy())return 210;
+   for(int j=0;j<8;j++)if(p.experimentalStages[size_t(j)][0][0].activeModel()!=finalModels[size_t(j)]||p.experimentalStages[size_t(j)][0][0].transitioning())return 211;
+   if(energy<=0||!changes||!bypassed)return 212;
+   std::sort(timings.begin(),timings.end());
+   std::cout<<"MAGNETIC_ENDURANCE rate="<<s.sr<<" block="<<s.block<<" factor="<<(1<<s.factor)<<" audio_seconds="<<double(nblocks)*s.block/s.sr<<" blocks="<<nblocks<<" model_batches="<<changes<<" bypass_blocks="<<bypassed<<" p50="<<timings[timings.size()/2]<<" p99="<<timings[size_t(.99*(timings.size()-1))]<<" p999="<<timings[size_t(.999*(timings.size()-1))]<<" max="<<max<<" deadline_exceedances="<<late<<" transition_late="<<transitionLate<<" steady_late="<<steadyLate<<std::endl;
+   p.releaseResources();
+  }
+  std::cout<<"105 audio-seconds endurance across three scenarios, finite signal, exact host bypass and final model settlement passed; timing observational only"<<std::endl;return 0;
+ }
  static int fullState(){
   MagnetoProcessor source,restored;
   const auto params=source.getParameters();
@@ -630,6 +691,7 @@ int main(int argc,char** argv){
   if(int code=MagnetoNativeQA::magneticRealtimeMatrix())return code;
   if(int code=MagnetoNativeQA::boundedNativeTransitions())return code;
   if(int code=MagnetoNativeQA::fullRackAllFactors())return code;
+  if(int code=MagnetoNativeQA::magneticEndurance())return code;
  if(int code=MagnetoNativeQA::fullState())return code;
  if(int code=MagnetoNativeQA::tenPages(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);
