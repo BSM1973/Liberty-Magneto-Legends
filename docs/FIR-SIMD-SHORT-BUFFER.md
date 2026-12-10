@@ -1,0 +1,3 @@
+# v0.2.10.10.3 — native short-buffer FIR SIMD candidate
+
+Explicit double-precision NEON on AArch64, SSE2 on x64, scalar fallback. Four accumulation lanes retain the packed coefficient layout, original filter length, factor and 48-sample per-slot nominal delay. Existing tests retained; additional 35 immediate scalar-reference cases (573440 samples), five alternating benchmark repeats per factor. Native 48-case load matrix unchanged, now logs steady versus 20 ms transition budget overruns separately. Previous matrix 304 2x misses vs 770, 0 at 1x; legacy endurance 21 misses in 270000 blocks. No new branch, no CPU improvement or realtime certification asserted until CI and physical host tests. No fast-math flags.
