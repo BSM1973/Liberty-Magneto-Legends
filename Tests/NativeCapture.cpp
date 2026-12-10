@@ -306,6 +306,30 @@ struct MagnetoNativeQA {
   }
   std::cout<<cases<<" full rack queued crossfade cases passed, timing observational"<<std::endl;return 0;
  }
+ static int fullRackAllFactors(){
+  int cases=0;
+  // Same eight-machine state, same input, different callback partitions.
+  // High-quality factors are tested functionally, not certified for realtime.
+  auto render=[](double sr,int factor,int route,int block){
+   MagnetoProcessor p;auto set=[&](juce::String key,float v){auto* a=p.parameters.getParameter(key);a->setValueNotifyingHost(a->convertTo0to1(v));};
+   for(int j=0;j<8;j++){set(MagnetoProcessor::slotId(j,"active"),1);set(MagnetoProcessor::slotId(j,"model"),float(j*10));set(MagnetoProcessor::slotId(j,"drive"),12);set(MagnetoProcessor::slotId(j,"mix"),float(60+j*5));}
+   set("experimental_magnetic",1);set("magnetic_oversampling",float(factor));set("master_routing",float(route));set("magnetic_noise",1);p.prepareToPlay(sr,block);
+   if(p.getLatencySamples()!=(factor?384:0))return std::vector<float>{};
+   constexpr int N=2048;std::vector<float> result;result.reserve(N*2);juce::AudioBuffer<float> signal(2,block);juce::MidiBuffer midi;
+   for(int i=0;i<N;i+=block){
+    for(int k=0;k<block;k++){signal.setSample(0,k,float(.28*std::sin(.041*(i+k))));signal.setSample(1,k,float(.22*std::cos(.053*(i+k))));}
+    p.processBlock(signal,midi);
+    for(int k=0;k<block;k++)for(int ch=0;ch<2;ch++){float v=signal.getSample(ch,k);if(!std::isfinite(v))return std::vector<float>{};result.push_back(v);}
+   }
+   return result;
+  };
+  for(double sr:{44100.,48000.,96000.,192000.})for(int route=0;route<2;route++)for(int factor=0;factor<5;factor++){
+   auto a=render(sr,factor,route,32),b=render(sr,factor,route,64);
+   if(a.empty()||a!=b)return 204;
+   double energy=0;for(float x:a)energy+=double(x)*x;if(energy<.001)return 205;++cases;
+  }
+  std::cout<<cases<<" eight-active-machine cases all factors, 32/64 block independence and PDC passed"<<std::endl;return 0;
+ }
  static int fullState(){
   MagnetoProcessor source,restored;
   const auto params=source.getParameters();
@@ -605,6 +629,7 @@ int main(int argc,char** argv){
   if(int code=MagnetoNativeQA::nativeMechanical())return code;
   if(int code=MagnetoNativeQA::magneticRealtimeMatrix())return code;
   if(int code=MagnetoNativeQA::boundedNativeTransitions())return code;
+  if(int code=MagnetoNativeQA::fullRackAllFactors())return code;
  if(int code=MagnetoNativeQA::fullState())return code;
  if(int code=MagnetoNativeQA::tenPages(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);
