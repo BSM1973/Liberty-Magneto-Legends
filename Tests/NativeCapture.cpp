@@ -225,6 +225,32 @@ struct MagnetoNativeQA {
   }
   std::cout<<cases<<" native oversampling cases: all factors, rate/routing, aligned dry/delta/bypass, finite magnetic signal passed"<<std::endl;return 0;
  }
+ static int nativeMechanical(){
+  auto render=[](double sr,int id,int speed,int block,bool personality,bool active,bool wow,float depth=100.f){
+   MagnetoProcessor p;auto set=[&](juce::String key,float v){auto* a=p.parameters.getParameter(key);a->setValueNotifyingHost(a->convertTo0to1(v));};
+   for(int j=0;j<8;j++){set(MagnetoProcessor::slotId(j,"active"),active&&j==0?1:0);set(MagnetoProcessor::slotId(j,"model"),float(id));set(MagnetoProcessor::slotId(j,"speed"),float(speed));set(MagnetoProcessor::slotId(j,"drive"),0);}
+   set("wow_mode",wow?1:0);set("wow_depth",depth);set("mechanical_personality",personality?1:0);p.prepareToPlay(sr,block);
+   if(p.getLatencySamples()!=(wow?int(std::ceil(sr*.004)):0))return std::vector<float>{};
+   constexpr int N=4096;std::vector<float> out(size_t(N),0.f);juce::MidiBuffer midi;juce::AudioBuffer<float> signal(2,block);
+   for(int i=0;i<N;i+=block){for(int j=0;j<block;j++){signal.setSample(0,j,float(.3*std::sin(.31*(i+j))));signal.setSample(1,j,0.f);}p.processBlock(signal,midi);
+    for(int j=0;j<block;j++){float x=signal.getSample(0,j);if(!std::isfinite(x)||signal.getSample(1,j)!=0)return std::vector<float>{};out[size_t(i+j)]=x;}}
+   return out;
+  };
+  auto differs=[](const auto& a,const auto& b){if(a.empty()||b.empty()||a.size()!=b.size())return false;double e=0;for(size_t i=0;i<a.size();i++){double d=a[i]-b[i];e+=d*d;}return e>1.e-9;};
+  int cases=0;
+  for(double sr:{44100.,48000.,96000.,192000.}){
+   auto base=render(sr,0,3,128,false,true,true);
+   if(base.empty()||base!=render(sr,79,6,128,false,true,true))return 191;
+   auto inactive=render(sr,79,0,128,true,false,true),zero=render(sr,79,0,128,true,true,true,0);
+   if(inactive.empty()||inactive!=zero)return 192;
+   for(int id=0;id<80;id++){
+    auto slow=render(sr,id,0,128,true,true,true),fast=render(sr,id,6,128,true,true,true);
+    if(!differs(slow,fast)||slow!=render(sr,id,0,64,true,true,true))return 193;++cases;
+   }
+   if(render(sr,79,0,128,true,true,false)!=render(sr,0,6,128,false,true,false))return 194;
+  }
+  std::cout<<cases<<" native model/rate cases, speed variation, off compatibility, zero depth, channel isolation and block independence passed"<<std::endl;return 0;
+ }
  static int fullState(){
   MagnetoProcessor source,restored;
   const auto params=source.getParameters();
@@ -273,7 +299,8 @@ struct MagnetoNativeQA {
     e.tabs[size_t(page)].onClick();
     auto z=magneto::ui::layout(size.first,size.second)[3];juce::Rectangle<int> content(z.x,z.y,z.w,z.h);
     for(int j=0;j<10;j++){auto* el=probes[size_t(j)];if(el->isVisible()!=(j==page)){std::cerr<<"Page visibility mismatch "<<page+1<<" probe "<<j+1<<std::endl;return 114;}if(j==page){auto b=el->getBounds();if(b.getWidth()<8||b.getHeight()<8||!content.contains(b)){std::cerr<<"Page probe outside content "<<page+1<<" "<<size.first<<"x"<<size.second<<" "<<b.toString()<<std::endl;return 115;}}}
-    if(e.settingsOversampling.isVisible()!=(page==9))return 185;
+    if(e.settingsOversampling.isVisible()!=(page==9)||e.settingsPersonality.isVisible()!=(page==9))return 185;
+    if(page==9){auto b=e.settingsPersonality.getBounds();if(b.getHeight()<8||!content.contains(b)||b.intersects(e.settingsWowDepth.getBounds()))return 195;}
     if(page==9){auto b=e.settingsOversampling.getBounds();if(b.getHeight()<8||!content.contains(b)||b.intersects(e.settingsNoise.getBounds()))return 186;}
     if(e.settingsNoise.isVisible()!=(page==9)||e.settingsWow.isVisible()!=(page==9)||e.settingsWowDepth.isVisible()!=(page==9))return 147;
     if(page==9){auto a=e.settingsWow.getBounds(),b=e.settingsWowDepth.getBounds();if(a.getHeight()<8||b.getHeight()<8||!content.contains(a)||!content.contains(b)||a.intersects(b)||a.intersects(e.settingsAnimations.getBounds()))return 155;}
@@ -520,6 +547,7 @@ int main(int argc,char** argv){
   if(int code=MagnetoNativeQA::pdcQualification())return code;
   if(int code=MagnetoNativeQA::modelTransitions())return code;
   if(int code=MagnetoNativeQA::nativeOversampling())return code;
+  if(int code=MagnetoNativeQA::nativeMechanical())return code;
  if(int code=MagnetoNativeQA::fullState())return code;
  if(int code=MagnetoNativeQA::tenPages(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);

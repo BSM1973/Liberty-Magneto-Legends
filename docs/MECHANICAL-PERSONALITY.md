@@ -1,0 +1,3 @@
+# v0.2.10.9 — global mechanical personality candidate
+
+80 creative recipes, seven speed settings, 560 parameter combinations; separate wow/flutter depth and rate. Optional default-off mode uses active rack slots weighted by mix, averaged rates and bounded depth, with 50 ms parameter smoothing. Global post-rack transport only, not eight independent tape transports. Existing 4 ms nominal wow latency unchanged, no allocation in callback, speed affects mechanical coloration only in this mode. Native QA: 320 model/rate cases with slow/fast and block independence, legacy, dry and off checks. Profiles not measurements of original hardware; real DAW/audio listening and CPU qualification remain open.

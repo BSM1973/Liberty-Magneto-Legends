@@ -10,9 +10,9 @@ MagnetoProcessor::MagnetoProcessor()
     output = parameters.getRawParameterValue("output");
     mix = parameters.getRawParameterValue("mix");
     width = parameters.getRawParameterValue("width");masterActive=parameters.getRawParameterValue("master_active");routing=parameters.getRawParameterValue("master_routing");protection=parameters.getRawParameterValue("master_protect");deltaParam=parameters.getRawParameterValue("monitor_delta");routeBalance=parameters.getRawParameterValue("route_balance");routeDirect=parameters.getRawParameterValue("route_direct");
-    experimentalParam=parameters.getRawParameterValue("experimental_magnetic");magneticNoiseParam=parameters.getRawParameterValue("magnetic_noise");wowModeParam=parameters.getRawParameterValue("wow_mode");wowDepthParam=parameters.getRawParameterValue("wow_depth");oversamplingParam=parameters.getRawParameterValue("magnetic_oversampling");modRate=parameters.getRawParameterValue("mod_rate");modDepth=parameters.getRawParameterValue("mod_depth");modShape=parameters.getRawParameterValue("mod_shape");
+    experimentalParam=parameters.getRawParameterValue("experimental_magnetic");magneticNoiseParam=parameters.getRawParameterValue("magnetic_noise");wowModeParam=parameters.getRawParameterValue("wow_mode");wowDepthParam=parameters.getRawParameterValue("wow_depth");mechanicalParam=parameters.getRawParameterValue("mechanical_personality");oversamplingParam=parameters.getRawParameterValue("magnetic_oversampling");modRate=parameters.getRawParameterValue("mod_rate");modDepth=parameters.getRawParameterValue("mod_depth");modShape=parameters.getRawParameterValue("mod_shape");
     for(int i=0;i<8;i++)modRoutes[size_t(i)]=parameters.getRawParameterValue(slotId(i,"mod_drive"));
-    for(int i=0;i<8;i++){auto& s=slotDSP[size_t(i)];s.in=parameters.getRawParameterValue(slotId(i,"input"));s.drive=parameters.getRawParameterValue(slotId(i,"drive"));s.out=parameters.getRawParameterValue(slotId(i,"output"));s.wet=parameters.getRawParameterValue(slotId(i,"mix"));s.enabled=parameters.getRawParameterValue(slotId(i,"active"));s.model=parameters.getRawParameterValue(slotId(i,"model"));}
+    for(int i=0;i<8;i++){auto& s=slotDSP[size_t(i)];s.in=parameters.getRawParameterValue(slotId(i,"input"));s.drive=parameters.getRawParameterValue(slotId(i,"drive"));s.out=parameters.getRawParameterValue(slotId(i,"output"));s.wet=parameters.getRawParameterValue(slotId(i,"mix"));s.enabled=parameters.getRawParameterValue(slotId(i,"active"));s.model=parameters.getRawParameterValue(slotId(i,"model"));s.speed=parameters.getRawParameterValue(slotId(i,"speed"));}
 }
 juce::AudioProcessorValueTreeState::ParameterLayout MagnetoProcessor::layout() {
     juce::AudioProcessorValueTreeState::ParameterLayout p;
@@ -46,6 +46,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout MagnetoProcessor::layout() {
     p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"wow_mode",1},"Wow and flutter (audio restart required)",false,juce::AudioParameterBoolAttributes().withAutomatable(false)));
     p.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"wow_depth",1},"Wow and flutter depth",juce::NormalisableRange<float>{0,100,.1f},50));
     p.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"magnetic_oversampling",1},"Magnetic oversampling (audio restart required)",juce::StringArray{"1x","2x","4x","8x","16x"},0,juce::AudioParameterChoiceAttributes().withAutomatable(false)));
+    p.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"mechanical_personality",1},"Mechanical machine profiles",false));
     return p;
 }
 bool MagnetoProcessor::isBusesLayoutSupported(const BusesLayout& b) const {
@@ -56,16 +57,28 @@ void MagnetoProcessor::prepareExperimentalSlot(int slot,int model) noexcept {
     experimentalModels[size_t(slot)]=model;
     for(unsigned path=0;path<2;path++)for(unsigned ch=0;ch<2;ch++)experimentalStages[size_t(slot)][path][ch].prepare(experimentalRate,model,123u+unsigned(slot)*104729u+path*1543u+ch*7919u);
 }
+magneto::magnetic::MechanicalProfile MagnetoProcessor::mechanicalTarget() const noexcept {
+    using namespace magneto::magnetic;
+    if(mechanicalParam->load()<.5f)return standardTransport;
+    MechanicalAccumulator accumulator;
+    for(const auto& slot:slotDSP)accumulator.add(mechanicalProfile(int(slot.model->load()),int(slot.speed->load())),double(slot.enabled->load())*slot.wet->load()*.01);
+    return accumulator.result();
+}
+void MagnetoProcessor::updateMechanicalTarget(bool immediate) noexcept {
+    const auto p=mechanicalTarget();const double values[]{p.wowMs,p.flutterMs,p.wowHz,p.flutterHz};
+    for(size_t i=0;i<4;i++){if(immediate)mechanicalSmooth[i].setCurrentAndTargetValue(values[i]);else mechanicalSmooth[i].setTargetValue(values[i]);}
+}
 void MagnetoProcessor::prepareToPlay(double rate, int) {
     // The latency mode is latched outside the audio callback; depth is automatable.
     wowPrepared=wowModeParam->load()>.5f;
-    if(wowPrepared){wowWet.prepare(rate,.35,.08,1);wowDry.prepare(rate,0,0,0);}
+    if(wowPrepared){wowWet.prepare(rate,.35,.08,1,true);wowDry.prepare(rate,0,0,0);}
     oversamplingFactor=1<<juce::jlimit(0,4,int(oversamplingParam->load()));
     const unsigned slotLatency=oversamplingFactor==1?0u:48u;
     for(auto& slot:experimentalStages)for(auto& path:slot)for(auto& channel:path)channel.configureOversampling(oversamplingFactor);
     for(auto& slot:legacyDelays)for(auto& path:slot)for(auto& channel:path)channel.prepare(slotLatency);
     for(int ch=0;ch<2;ch++){parallelAlignA[size_t(ch)].prepare(4*slotLatency);parallelAlignB[size_t(ch)].prepare(4*slotLatency);rackDryDelay[size_t(ch)].prepare(8*slotLatency);rackDirectDelay[size_t(ch)].prepare(8*slotLatency);}
     setLatencySamples(int(8*slotLatency)+(wowPrepared?wowWet.latency():0));
+    for(auto& s:mechanicalSmooth)s.reset(rate,.05);updateMechanicalTarget(true);
     wowDepthFade.reset(rate,.02);wowDepthFade.setCurrentAndTargetValue(wowDepthParam->load()*.01f);
     experimentalRate=rate;magneticNoiseFade.reset(rate,.02);magneticNoiseFade.setCurrentAndTargetValue(magneticNoiseParam->load());experimentalFade.reset(rate,.02);experimentalFade.setCurrentAndTargetValue(experimentalParam->load());
     for(int j=0;j<8;j++)prepareExperimentalSlot(j,juce::jlimit(0,79,int(slotDSP[size_t(j)].model->load())));
@@ -93,7 +106,7 @@ void MagnetoProcessor::processInternal(juce::AudioBuffer<float>& buffer,bool hos
     const int channels = juce::jmin(buffer.getNumChannels(), getTotalNumInputChannels());
     double sumIn[2]{}, sumOut[2]{},cross=0;float peaks[2]{},inPeak=0;
     stereoWidth.setTargetValue(width->load()*.01f);activeFade.setTargetValue(masterActive->load());routingFade.setTargetValue(routing->load());balanceFade.setTargetValue(routeBalance->load()*.01f);directFade.setTargetValue(routeDirect->load()*.01f);protectionFade.setTargetValue(protection->load());
-    deltaFade.setTargetValue(deltaParam->load());wowDepthFade.setTargetValue(wowDepthParam->load()*.01f);
+    deltaFade.setTargetValue(deltaParam->load());wowDepthFade.setTargetValue(wowDepthParam->load()*.01f);if(wowPrepared)updateMechanicalTarget(false);
     modRateSmooth.setTargetValue(modRate->load());modDepthSmooth.setTargetValue(modDepth->load()*.01f);
     auto shape=static_cast<magneto::mod::Shape>(juce::jlimit(0,3,int(modShape->load())));
     for(int i=0;i<8;i++)modRouteSmooth[size_t(i)].setTargetValue(modRoutes[size_t(i)]->load()*.01f);
@@ -138,7 +151,8 @@ void MagnetoProcessor::processInternal(juce::AudioBuffer<float>& buffer,bool hos
         const float wowDepth=wowDepthFade.getNextValue();
         if(wowPrepared&&channels>0){
             auto dry=wowDry.process(drySample[0],channels==2?drySample[1]:0.f);
-            auto wet=wowWet.process(data[0][i],channels==2?data[1][i]:0.f,wowDepth);
+            magneto::magnetic::MechanicalProfile transport{mechanicalSmooth[0].getNextValue(),mechanicalSmooth[1].getNextValue(),mechanicalSmooth[2].getNextValue(),mechanicalSmooth[3].getNextValue()};
+            auto wet=wowWet.processProfile(data[0][i],channels==2?data[1][i]:0.f,wowDepth,transport);
             for(int ch=0;ch<channels;ch++){drySample[ch]=dry[size_t(ch)];data[ch][i]=wet[size_t(ch)];}
         }
         // Global mix references the input signal before the rack.

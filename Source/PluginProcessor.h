@@ -51,7 +51,7 @@ private:
     std::atomic<float>* width = nullptr,* masterActive = nullptr,* routing = nullptr,* protection = nullptr;
     std::atomic<float>* routeBalance=nullptr,* routeDirect=nullptr;
     juce::SmoothedValue<float> activeFade, routingFade, protectionFade,balanceFade,directFade;
-    struct SlotDSP {std::atomic<float>* in=nullptr,* drive=nullptr,* out=nullptr,* wet=nullptr,* enabled=nullptr,* model=nullptr;juce::SmoothedValue<float> a,b,c,d,e;};
+    struct SlotDSP {std::atomic<float>* in=nullptr,* drive=nullptr,* out=nullptr,* wet=nullptr,* enabled=nullptr,* model=nullptr,* speed=nullptr;juce::SmoothedValue<float> a,b,c,d,e;};
     std::array<SlotDSP,8> slotDSP;
     std::array<std::array<std::array<magneto::magnetic::ModelTransition,2>,2>,8> experimentalStages;
     std::array<int,8> experimentalModels{};
@@ -67,6 +67,10 @@ private:
     std::atomic<float>* wowModeParam=nullptr,*wowDepthParam=nullptr;
     juce::SmoothedValue<float> wowDepthFade;
     bool wowPrepared=false;
+    std::atomic<float>* mechanicalParam=nullptr;
+    std::array<juce::SmoothedValue<double>,4> mechanicalSmooth;
+    magneto::magnetic::MechanicalProfile mechanicalTarget() const noexcept;
+    void updateMechanicalTarget(bool immediate) noexcept;
     void prepareExperimentalSlot(int slot,int model) noexcept;
     void processInternal(juce::AudioBuffer<float>&,bool hostBypass);
     magneto::mod::LFO lfo;
