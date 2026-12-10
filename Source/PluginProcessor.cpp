@@ -73,7 +73,8 @@ void MagnetoProcessor::prepareToPlay(double rate, int) {
     for(int c=0;c<2;++c){inputMeter[c].store(0);outputMeter[c].store(0);outputPeak[c].store(0);}crestDb.store(0);correlation.store(0);
     for(int i=0;i<8;i++){auto&s=slotDSP[size_t(i)];for(auto* p:{&s.a,&s.b,&s.c,&s.d,&s.e})p->reset(rate,.02);s.a.setCurrentAndTargetValue(magneto::dbToLinear(s.in->load()));s.b.setCurrentAndTargetValue(s.drive->load());s.c.setCurrentAndTargetValue(magneto::dbToLinear(s.out->load()));s.d.setCurrentAndTargetValue(s.wet->load()*.01f);s.e.setCurrentAndTargetValue(s.enabled->load());slotLevels[i][0].store(0);slotLevels[i][1].store(0);}
 }
-void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
+void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {processInternal(buffer,false);}
+void MagnetoProcessor::processInternal(juce::AudioBuffer<float>& buffer,bool hostBypass) {
     juce::ScopedNoDenormals noDenormals;
     using HS=magneto::transport::HostState;
     auto host=HS::unavailable;
@@ -135,7 +136,7 @@ void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
         for(int ch=0;ch<channels;ch++)data[ch][i]=magneto::mix(drySample[ch],data[ch][i],m)*out;
         const float w=stereoWidth.getNextValue();
         if(channels==2){float mid=(data[0][i]+data[1][i])*.5f, side=(data[0][i]-data[1][i])*.5f*w;data[0][i]=mid+side;data[1][i]=mid-side;}
-        float activeNow=activeFade.getNextValue(),protectNow=protectionFade.getNextValue(),deltaNow=deltaFade.getNextValue();for(int c=0;c<channels;++c){data[c][i]=magneto::rack::sampleProtect(data[c][i],protectNow);data[c][i]=magneto::mix(drySample[c],magneto::analysis::delta(data[c][i],drySample[c],deltaNow),activeNow);sumOut[c]+=double(data[c][i])*data[c][i];peaks[c]=std::max(peaks[c],std::abs(data[c][i]));}if(channels==2)cross+=double(data[0][i])*data[1][i];if(channels>0)spectrumCapture.push(channels==2?.5f*(data[0][i]+data[1][i]):data[0][i]);
+        float activeNow=activeFade.getNextValue(),protectNow=protectionFade.getNextValue(),deltaNow=deltaFade.getNextValue();for(int c=0;c<channels;++c){data[c][i]=magneto::rack::sampleProtect(data[c][i],protectNow);data[c][i]=magneto::mix(drySample[c],magneto::analysis::delta(data[c][i],drySample[c],deltaNow),activeNow);if(hostBypass)data[c][i]=drySample[c];sumOut[c]+=double(data[c][i])*data[c][i];peaks[c]=std::max(peaks[c],std::abs(data[c][i]));}if(channels==2)cross+=double(data[0][i])*data[1][i];if(channels>0)spectrumCapture.push(channels==2?.5f*(data[0][i]+data[1][i]):data[0][i]);
     }
     const int n=juce::jmax(1,buffer.getNumSamples());
     if(buffer.getNumSamples()>0){
@@ -149,16 +150,8 @@ void MagnetoProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
     for(int c=0;c<2;++c){inputMeter[c].store(float(std::sqrt(sumIn[c]/n)),std::memory_order_relaxed);outputMeter[c].store(float(std::sqrt(sumOut[c]/n)),std::memory_order_relaxed);}
 }
 void MagnetoProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer,juce::MidiBuffer&) {
-    if(!wowPrepared)return;
-    const int channels=juce::jmin(2,buffer.getNumChannels());
-    if(channels==0)return;
-    auto data=buffer.getArrayOfWritePointers();
-    for(int i=0;i<buffer.getNumSamples();i++){
-        const float l=data[0][i],r=channels==2?data[1][i]:0.f;
-        auto dry=wowDry.process(l,r);
-        wowWet.process(l,r,0.f);
-        for(int ch=0;ch<channels;ch++)data[ch][i]=dry[size_t(ch)];
-    }
+    // Keep the rack, smoothing and both delay histories warm; emit only aligned dry.
+    processInternal(buffer,true);
 }
 void MagnetoProcessor::getStateInformation(juce::MemoryBlock& dest) {
     if (auto xml=parameters.copyState().createXml()) copyXmlToBinary(*xml,dest);

@@ -1,7 +1,7 @@
 name: MAGNETO native rack capture
 on:
   push:
-    branches: ['qa/v0.2.9.9-native-magnetic-opt-in', 'qa/v0.2.10.3-magnetic-engine-consolidation', 'qa/v0.2.10.4-native-profile-qualification', 'qa/v0.2.10.5-native-wow-flutter']
+    branches: ['qa/v0.2.9.9-native-magnetic-opt-in', 'qa/v0.2.10.3-magnetic-engine-consolidation', 'qa/v0.2.10.4-native-profile-qualification', 'qa/v0.2.10.5-native-wow-flutter', 'qa/v0.2.10.6-pdc-qualification']
   workflow_dispatch:
 permissions:
   contents: read

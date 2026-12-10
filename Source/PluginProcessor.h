@@ -63,6 +63,7 @@ private:
     juce::SmoothedValue<float> wowDepthFade;
     bool wowPrepared=false;
     void prepareExperimentalSlot(int slot,int model) noexcept;
+    void processInternal(juce::AudioBuffer<float>&,bool hostBypass);
     magneto::mod::LFO lfo;
     std::atomic<float>* modRate=nullptr,*modDepth=nullptr,*modShape=nullptr;
     std::array<std::atomic<float>*,8> modRoutes{};

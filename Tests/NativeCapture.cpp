@@ -135,6 +135,51 @@ struct MagnetoNativeQA {
   }
   std::cout<<cases<<" native wow rate/buffer cases; latency, bypass, mix, stereo isolation, modulation and block independence passed"<<std::endl;return 0;
  }
+ static int pdcQualification(){
+  int cases=0;
+  auto configure=[](MagnetoProcessor& p,bool mono){
+   if(mono){juce::AudioProcessor::BusesLayout layout;layout.inputBuses.add(juce::AudioChannelSet::mono());layout.outputBuses.add(juce::AudioChannelSet::mono());if(!p.setBusesLayout(layout))return false;}
+   return true;
+  };
+  auto set=[](MagnetoProcessor& p,juce::String key,float v){auto* a=p.parameters.getParameter(key);a->setValueNotifyingHost(a->convertTo0to1(v));};
+  auto neutral=[&](MagnetoProcessor& p){for(int j=0;j<8;j++)set(p,MagnetoProcessor::slotId(j,"active"),0);set(p,"wow_mode",1);set(p,"wow_depth",0);};
+  for(double sr:{44100.,48000.,96000.,192000.})for(bool mono:{false,true}){
+   const int channels=mono?1:2,L=int(std::ceil(sr*.004));
+   for(int route=0;route<2;route++)for(float direct:{0.f,50.f,100.f})for(float mix:{0.f,50.f,100.f}){
+    MagnetoProcessor p;if(!configure(p,mono))return 161;neutral(p);set(p,"master_routing",float(route));set(p,"route_direct",direct);set(p,"mix",mix);set(p,"monitor_delta",1);p.prepareToPlay(sr,512);
+    if(p.getLatencySamples()!=L)return 162;
+    juce::MidiBuffer midi;int pos=0;
+    for(int block:{32,127,64,511,128,256,512,256}){
+     juce::AudioBuffer<float> signal(channels,block);
+     for(int ch=0;ch<channels;ch++)for(int j=0;j<block;j++)signal.setSample(ch,j,float(.3*std::sin(.041*(pos+j)+ch*.7)));
+     p.processBlock(signal,midi);
+     for(int ch=0;ch<channels;ch++)for(int j=0;j<block;j++)if(!std::isfinite(signal.getSample(ch,j))||std::abs(signal.getSample(ch,j))>2.e-7f)return 163;
+     pos+=block;
+    }
+    ++cases;
+   }
+   for(bool mode:{false,true}){
+    MagnetoProcessor reference,switched;if(!configure(reference,mono)||!configure(switched,mono))return 164;
+    for(auto* p:{&reference,&switched}){set(*p,"wow_mode",mode?1:0);set(*p,"wow_depth",75);set(*p,"experimental_magnetic",1);set(*p,"master_routing",1);for(int j=0;j<8;j++){set(*p,MagnetoProcessor::slotId(j,"active"),1);set(*p,MagnetoProcessor::slotId(j,"drive"),12);}p->prepareToPlay(sr,512);}
+    const int delay=mode?L:0;int pos=0;juce::MidiBuffer midi;
+    for(int blockIndex=0;blockIndex<24;blockIndex++){
+     const int block=blockIndex%3==0?32:blockIndex%3==1?127:512;
+     juce::AudioBuffer<float> a(channels,block),b(channels,block);
+     auto input=[](int n,int ch){return n<0?0.f:float(.15*std::sin(.037*n+ch*.3));};
+     for(int ch=0;ch<channels;ch++)for(int j=0;j<block;j++){float x=input(pos+j,ch);a.setSample(ch,j,x);b.setSample(ch,j,x);}
+     const bool bypass=(blockIndex>=4&&blockIndex<12)||(blockIndex>=16&&blockIndex<20);
+     reference.processBlock(a,midi);if(bypass)switched.processBlockBypassed(b,midi);else switched.processBlock(b,midi);
+     for(int ch=0;ch<channels;ch++)for(int j=0;j<block;j++){float expected=bypass?input(pos+j-delay,ch):a.getSample(ch,j);if(!std::isfinite(b.getSample(ch,j))||std::abs(b.getSample(ch,j)-expected)>2.e-7f)return 165;}
+     pos+=block;
+    }
+    ++cases;
+   }
+   MagnetoProcessor p;if(!configure(p,mono))return 166;neutral(p);p.prepareToPlay(sr,128);if(p.getLatencySamples()!=L)return 167;
+   juce::MemoryBlock state;p.getStateInformation(state);set(p,"wow_mode",0);if(p.getLatencySamples()!=L)return 168;p.releaseResources();p.prepareToPlay(sr,128);if(p.getLatencySamples()!=0)return 169;
+   p.setStateInformation(state.getData(),int(state.getSize()));if(p.getLatencySamples()!=0)return 170;p.releaseResources();p.prepareToPlay(sr,128);if(p.getLatencySamples()!=L)return 171;++cases;
+  }
+  std::cout<<cases<<" native PDC cases: mono/stereo, delta null, mixed routing, warm bypass and reprepare/recall passed"<<std::endl;return 0;
+ }
  static int fullState(){
   MagnetoProcessor source,restored;
   const auto params=source.getParameters();
@@ -425,6 +470,7 @@ int main(int argc,char** argv){
  if(int code=MagnetoNativeQA::nativeMagnetic())return code;
   if(int code=MagnetoNativeQA::nativeProfileRack())return code;
   if(int code=MagnetoNativeQA::nativeWow())return code;
+  if(int code=MagnetoNativeQA::pdcQualification())return code;
  if(int code=MagnetoNativeQA::fullState())return code;
  if(int code=MagnetoNativeQA::tenPages(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);

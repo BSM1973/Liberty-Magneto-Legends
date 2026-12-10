@@ -1,0 +1,3 @@
+# v0.2.10.6 — native PDC and warm bypass
+
+Host bypass now runs the same internal audio pipeline and emits only the aligned dry reference. This preserves rack/filter/noise/transport and smoothing histories while bypassed; CPU is not saved and instantaneous host bypass switching is not guaranteed click-free. Added 168 native cases at four rates and mono/stereo: 144 delta-null cases across routing/direct/mix, 16 bypass continuity comparisons against an always-active reference including zero-latency mode, and 8 latency-mode restart/recall checks. Variable block sizes included. Existing tests retained. Latency changes are still applied only in prepareToPlay. Actual AU/VST3 DAW PDC behavior, physical machine and real-time budgets remain unqualified.
