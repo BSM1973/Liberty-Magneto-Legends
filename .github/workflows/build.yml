@@ -51,7 +51,8 @@ jobs:
             test -f "$plist"
             exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist")
             test -s "$bundle/Contents/MacOS/$exe"
-            lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/$exe"
+            lipo "$bundle/Contents/MacOS/$exe" -archs
+            lipo "$bundle/Contents/MacOS/$exe" -verify_arch arm64 x86_64
           done
           mkdir -p "$HOME/Library/Audio/Plug-Ins/Components"
           ditto "$au" "$HOME/Library/Audio/Plug-Ins/Components/MAGNETO LEGENDS.component"
