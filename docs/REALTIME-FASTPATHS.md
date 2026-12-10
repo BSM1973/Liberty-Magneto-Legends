@@ -1,0 +1,3 @@
+# v0.2.10.10.1 — realtime fast paths
+
+Stateless legacy stage skips tanh when inactive, mix zero or drive zero. Aligned transport uses bounded wrap instead of modulo, skips inaudible interpolation but always advances histories and phases. Exact finite reference comparisons (1215 stage combinations, 65536 stereo frames), plus observational eight-slot native load matrix: 48 cases, 4 rates, 3 buffers, 2 routes, 1x/2x, hiss and transport active, simultaneous model changes. Existing tests retained. No timing threshold relaxed; no speedup or hard realtime certification claimed until measurements. Same candidate branch retained to avoid branch proliferation.

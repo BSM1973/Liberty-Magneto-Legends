@@ -251,6 +251,25 @@ struct MagnetoNativeQA {
   }
   std::cout<<cases<<" native model/rate cases, speed variation, off compatibility, zero depth, channel isolation and block independence passed"<<std::endl;return 0;
  }
+ static int magneticRealtimeMatrix(){
+  using Clock=std::chrono::steady_clock;int cases=0;
+  for(double sr:{44100.,48000.,96000.,192000.})for(int block:{32,64,256})for(int route=0;route<2;route++)for(int factor:{0,1}){
+   MagnetoProcessor p;auto set=[&](juce::String key,float v){auto* a=p.parameters.getParameter(key);a->setValueNotifyingHost(a->convertTo0to1(v));};
+   for(int j=0;j<8;j++){set(MagnetoProcessor::slotId(j,"active"),1);set(MagnetoProcessor::slotId(j,"model"),float(j*10));set(MagnetoProcessor::slotId(j,"drive"),12);}
+   set("experimental_magnetic",1);set("magnetic_noise",1);set("magnetic_oversampling",float(factor));set("master_routing",float(route));set("wow_mode",1);set("mechanical_personality",1);p.prepareToPlay(sr,block);
+   juce::AudioBuffer<float> signal(2,block);juce::MidiBuffer midi;std::vector<double> times;times.reserve(96);int late=0;
+   for(int n=0;n<112;n++){
+    if(n==48)for(int j=0;j<8;j++)set(MagnetoProcessor::slotId(j,"model"),float(79-j*10));
+    for(int i=0;i<block;i++){signal.setSample(0,i,float(.2*std::sin(.041*(n*block+i))));signal.setSample(1,i,float(.2*std::cos(.053*(n*block+i))));}
+    auto start=Clock::now();p.processBlock(signal,midi);double pct=100*std::chrono::duration<double>(Clock::now()-start).count()*sr/block;
+    for(int ch=0;ch<2;ch++)for(int i=0;i<block;i++)if(!std::isfinite(signal.getSample(ch,i)))return 196;
+    if(n>=16){times.push_back(pct);if(pct>100)++late;}
+   }
+   std::sort(times.begin(),times.end());std::cout<<"MAGNETIC_LOAD rate="<<sr<<" block="<<block<<" route="<<route<<" factor="<<(1<<factor)<<" p50="<<times[times.size()/2]<<" p99="<<times[size_t(.99*(times.size()-1))]<<" max="<<times.back()<<" deadline_exceedances="<<late<<" blocks="<<times.size()<<std::endl;
+   ++cases;
+  }
+  std::cout<<cases<<" eight-slot magnetic load cases, timings observational only"<<std::endl;return 0;
+ }
  static int fullState(){
   MagnetoProcessor source,restored;
   const auto params=source.getParameters();
@@ -548,6 +567,7 @@ int main(int argc,char** argv){
   if(int code=MagnetoNativeQA::modelTransitions())return code;
   if(int code=MagnetoNativeQA::nativeOversampling())return code;
   if(int code=MagnetoNativeQA::nativeMechanical())return code;
+  if(int code=MagnetoNativeQA::magneticRealtimeMatrix())return code;
  if(int code=MagnetoNativeQA::fullState())return code;
  if(int code=MagnetoNativeQA::tenPages(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);

@@ -32,15 +32,20 @@ public:
   return processWithSamples(l,r,mix,w*scale,f*scale,std::clamp(std::isfinite(profile.wowHz)?profile.wowHz:.5,.05,5.),std::clamp(std::isfinite(profile.flutterHz)?profile.flutterHz:7.,1.,30.));
  }
 private:
+ std::size_t back(std::size_t n) const noexcept{return pos>=n?pos-n:line.size()-(n-pos);}
  Frame processWithSamples(float l,float r,float mix,double wowSamples,double flutterSamples,double wowHz,double flutterHz) noexcept{
   const float blend=std::clamp(std::isfinite(mix)?mix:0.f,0.f,1.f);
   Frame in{std::isfinite(l)?l:0.f,std::isfinite(r)?r:0.f};if(line.empty())return in;
   line[pos]=in;
-  const auto dry=line[(pos+line.size()-std::size_t(base))%line.size()];
-  const double delay=base+wowSamples*std::sin(wp)+flutterSamples*std::sin(fp);
-  const auto n=std::size_t(std::floor(delay));const float f=float(delay-n);
-  const auto a=line[(pos+line.size()-n)%line.size()],b=line[(pos+line.size()-n-1)%line.size()];
-  Frame out{};for(int ch=0;ch<2;ch++){float v=a[ch]+f*(b[ch]-a[ch]);out[ch]=blend==0?dry[ch]:dry[ch]+blend*(v-dry[ch]);}
+  const auto dry=line[back(std::size_t(base))];
+  Frame out=dry;
+  // Preserve the history and both phases even when interpolation is inaudible.
+  if(blend!=0.f&&(wowSamples!=0.||flutterSamples!=0.)){
+   const double delay=base+wowSamples*std::sin(wp)+flutterSamples*std::sin(fp);
+   const auto n=std::size_t(std::floor(delay));const float f=float(delay-n);
+   const auto a=line[back(n)],b=line[back(n+1)];
+   for(int ch=0;ch<2;ch++){float v=a[ch]+f*(b[ch]-a[ch]);out[ch]=dry[ch]+blend*(v-dry[ch]);}
+  }
   if(++pos==line.size())pos=0;
   wp+=tau*wowHz/sr;fp+=tau*flutterHz/sr;if(wp>=tau)wp-=tau;if(fp>=tau)fp-=tau;
   return out;
