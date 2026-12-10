@@ -36,8 +36,78 @@ jobs:
         run: cmake -S . -B build -A x64
       - run: cmake --build build --config Release --parallel 2
       - run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+      - name: Verify native plugin bundles and AU registration on macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="build/MagnetoLegends_artefacts/Release"
+          au="$root/AU/MAGNETO LEGENDS.component"
+          vst="$root/VST3/MAGNETO LEGENDS.vst3"
+          app="$root/Standalone/MAGNETO LEGENDS.app"
+          for bundle in "$au" "$vst" "$app"; do
+            test -d "$bundle"
+            plist="$bundle/Contents/Info.plist"
+            test -f "$plist"
+            exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist")
+            test -s "$bundle/Contents/MacOS/$exe"
+            lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/$exe"
+          done
+          mkdir -p "$HOME/Library/Audio/Plug-Ins/Components"
+          ditto "$au" "$HOME/Library/Audio/Plug-Ins/Components/MAGNETO LEGENDS.component"
+          /usr/bin/auval -v aufx MgLg Lbms
+      - name: Verify Windows x64 bundle binaries
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = "build/MagnetoLegends_artefacts/Release"
+          $vst = Join-Path $root "VST3/MAGNETO LEGENDS.vst3/Contents/x86_64-win/MAGNETO LEGENDS.vst3"
+          $exe = Join-Path $root "Standalone/MAGNETO LEGENDS.exe"
+          foreach ($file in @($vst,$exe)) {
+            if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing $file" }
+            $data = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $file).Path)
+            if ($data.Length -lt 256 -or $data[0] -ne 77 -or $data[1] -ne 90) { throw "Invalid PE $file" }
+            $offset = [BitConverter]::ToInt32($data,60)
+            if ($offset -lt 64 -or $offset -gt $data.Length-6) { throw "Invalid PE header $file" }
+            if ([BitConverter]::ToUInt32($data,$offset) -ne 0x4550 -or [BitConverter]::ToUInt16($data,$offset+4) -ne 0x8664) { throw "Not x64 PE $file" }
+          }
+      - name: Create unsigned macOS candidate archive
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p distribution stage
+          root="build/MagnetoLegends_artefacts/Release"
+          ditto "$root/AU/MAGNETO LEGENDS.component" "stage/AU/MAGNETO LEGENDS.component"
+          ditto "$root/VST3/MAGNETO LEGENDS.vst3" "stage/VST3/MAGNETO LEGENDS.vst3"
+          ditto "$root/Standalone/MAGNETO LEGENDS.app" "stage/Standalone/MAGNETO LEGENDS.app"
+          cp docs/RELEASE-CANDIDATE.md stage/README.md
+          printf 'version=0.3.0\ncommit=%s\nplatform=macOS-universal\ncommercial_signing=not_performed\nnotarization=not_performed\n' "$GITHUB_SHA" > stage/BUILD.txt
+          ditto -c -k --sequesterRsrc --keepParent stage distribution/MagnetoLegends-0.3.0-macOS-test.zip
+          cd distribution
+          shasum -a 256 MagnetoLegends-0.3.0-macOS-test.zip > SHA256SUMS.txt
+          shasum -a 256 -c SHA256SUMS.txt
+      - name: Create unsigned Windows candidate archive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = "build/MagnetoLegends_artefacts/Release"
+          New-Item -ItemType Directory -Force -Path "distribution","stage/VST3","stage/Standalone" | Out-Null
+          Copy-Item -LiteralPath "$root/VST3/MAGNETO LEGENDS.vst3" -Destination "stage/VST3" -Recurse
+          Copy-Item -LiteralPath "$root/Standalone/MAGNETO LEGENDS.exe" -Destination "stage/Standalone"
+          Copy-Item docs/RELEASE-CANDIDATE.md stage/README.md
+          @("version=0.3.0","commit=$env:GITHUB_SHA","platform=Windows-x64","commercial_signing=not_performed") | Set-Content -Encoding utf8 stage/BUILD.txt
+          $archive = "distribution/MagnetoLegends-0.3.0-Windows-x64-test.zip"
+          Compress-Archive -Path stage -DestinationPath $archive -Force
+          $hash = (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()
+          "$hash  MagnetoLegends-0.3.0-Windows-x64-test.zip" | Set-Content -Encoding ascii distribution/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: MagnetoLegends-${{ matrix.name }}-0.2.13-candidate
+          name: MagnetoLegends-${{ matrix.name }}-0.3.0-test-distribution
+          path: distribution/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MagnetoLegends-${{ matrix.name }}-0.3.0-candidate
           path: build/MagnetoLegends_artefacts/Release/
           if-no-files-found: error
