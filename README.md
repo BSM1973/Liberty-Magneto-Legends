@@ -1,10 +1,12 @@
 # Liberty MAGNETO LEGENDS
 Liberty Music Software — Vintage Soul. Modern Power.
 
-Native audio effect in development. Target: 80 magnetic recording models, 400 presets, eight rack slots, ten pages, animated transports and French/English UI.
+Native audio effect in development: 80 model profiles, 400 factory preset entries, eight rack slots, ten pages, animated transports, modulation, routing, spectrum and master processing.
 
-## Current milestone: 0.1.1 — PROJECT FOUNDATION
-Initial C++17/JUCE 8/CMake project. Functional smoothed input/output gain, dry/wet blend, parameter automation and state serialization. No tape emulation, real meters, animated machines or finished UI yet. The initial editor is a foundation, not a visual release.
+## Current milestone: 0.2.11 — CONSOLIDATED DEVELOPMENT CANDIDATE
+Consolidates the CI-validated 0.2.10.10.6.1 candidate into main. The experimental magnetic engine is opt-in, with 1x–16x oversampling, model crossfades, profile hiss, mechanical personality and latency-aligned transport. The model recipes are creative approximations, not measured hardware emulations. High factors are not certified for real-time operation. The default legacy path is retained.
+
+**Not a commercial release or a real-time master approval.** The functional endurance suite passed, but callback deadline overruns remain in hosted CI. Native DAW listening, real hardware timing, host PDC verification, and packaging/signing are still required. See [consolidation status](docs/CONSOLIDATED-CANDIDATE.md).
 
 ## Build
 CMake 3.22+, Git and a native C++ toolchain. On macOS use Xcode; Windows uses Visual Studio 2022.
