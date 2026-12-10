@@ -94,7 +94,7 @@ void MagnetoProcessor::processInternal(juce::AudioBuffer<float>& buffer,bool hos
     float magneticTarget=experimentalParam->load();
     bool starting=magneticTarget>.5f&&experimentalFade.getCurrentValue()==0;
     experimentalFade.setTargetValue(magneticTarget);magneticNoiseFade.setTargetValue(magneticNoiseParam->load());
-    if(magneticTarget>.5f||experimentalFade.getCurrentValue()>0)for(int j=0;j<8;j++){int model=juce::jlimit(0,79,int(slotDSP[size_t(j)].model->load()));if(starting||experimentalModels[size_t(j)]!=model)prepareExperimentalSlot(j,model);}
+    if(magneticTarget>.5f||experimentalFade.getCurrentValue()>0)for(int j=0;j<8;j++){int model=juce::jlimit(0,79,int(slotDSP[size_t(j)].model->load()));if(starting)prepareExperimentalSlot(j,model);else if(experimentalModels[size_t(j)]!=model){experimentalModels[size_t(j)]=model;for(auto& path:experimentalStages[size_t(j)])for(auto& channel:path)channel.request(model);}}
     double slotSum[8][2]{};
     for(auto&s:slotDSP){s.a.setTargetValue(magneto::dbToLinear(s.in->load()));s.b.setTargetValue(s.drive->load());s.c.setTargetValue(magneto::dbToLinear(s.out->load()));s.d.setTargetValue(s.wet->load()*.01f);s.e.setTargetValue(s.enabled->load());}
     auto data = buffer.getArrayOfWritePointers();

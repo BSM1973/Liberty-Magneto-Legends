@@ -4,7 +4,7 @@
 #include "Transport/HostSync.h"
 #include "Analysis/Spectrum.h"
 #include "Modulation/LFO.h"
-#include "Magnetic/ExperimentalStage.h"
+#include "Magnetic/ModelTransition.h"
 #include "Magnetic/AlignedWowFlutter.h"
 class MagnetoProcessor final : public juce::AudioProcessor {
 public:
@@ -53,7 +53,7 @@ private:
     juce::SmoothedValue<float> activeFade, routingFade, protectionFade,balanceFade,directFade;
     struct SlotDSP {std::atomic<float>* in=nullptr,* drive=nullptr,* out=nullptr,* wet=nullptr,* enabled=nullptr,* model=nullptr;juce::SmoothedValue<float> a,b,c,d,e;};
     std::array<SlotDSP,8> slotDSP;
-    std::array<std::array<std::array<magneto::magnetic::ExperimentalStage,2>,2>,8> experimentalStages;
+    std::array<std::array<std::array<magneto::magnetic::ModelTransition,2>,2>,8> experimentalStages;
     std::array<int,8> experimentalModels{};
     std::atomic<float>* experimentalParam=nullptr,* magneticNoiseParam=nullptr;
     juce::SmoothedValue<float> experimentalFade,magneticNoiseFade;

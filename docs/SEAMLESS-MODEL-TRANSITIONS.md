@@ -1,0 +1,3 @@
+# v0.2.10.7 — magnetic model transition candidate
+
+Two preallocated native 1x engines per channel/path, 20 ms smoothstep crossfade, exact endpoints; rapid requests coalesce to the latest pending model after the current fade. Old engine state survives until its contribution reaches zero. No additional nominal latency or allocation in the transition. Model request is sampled at callback boundaries; no sample-accurate automation claim. 320 standalone model/rate cases and 16 native rack cases with all slots and both routes, noise off/on and block independence. Existing tests retained. CPU may temporarily increase during transitions; actual acoustic click-free and DAW realtime qualification remain open.

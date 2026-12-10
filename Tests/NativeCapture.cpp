@@ -180,6 +180,31 @@ struct MagnetoNativeQA {
   }
   std::cout<<cases<<" native PDC cases: mono/stereo, delta null, mixed routing, warm bypass and reprepare/recall passed"<<std::endl;return 0;
  }
+ static int modelTransitions(){
+  int cases=0;
+  auto render=[](double sr,int block,int route,bool changed,bool noise){
+   MagnetoProcessor p;auto set=[&](juce::String key,float v){auto* a=p.parameters.getParameter(key);a->setValueNotifyingHost(a->convertTo0to1(v));};
+   for(int j=0;j<8;j++){set(MagnetoProcessor::slotId(j,"active"),1);set(MagnetoProcessor::slotId(j,"model"),float(j));set(MagnetoProcessor::slotId(j,"drive"),12);}
+   set("experimental_magnetic",1);set("magnetic_noise",noise?1:0);set("master_routing",float(route));p.prepareToPlay(sr,block);
+   constexpr int N=16384;std::vector<float> out(size_t(2*N),0.f);juce::MidiBuffer midi;juce::AudioBuffer<float> signal(2,block);
+   for(int i=0;i<N;i+=block){
+    if(changed&&(i==2048||i==2560||i==3072)){for(int j=0;j<8;j++)set(MagnetoProcessor::slotId(j,"model"),float((j+int(i/512)*17)%80));}
+    for(int j=0;j<block;j++){signal.setSample(0,j,float(.15*std::sin(.037*(i+j))));signal.setSample(1,j,noise?float(.12*std::sin(.053*(i+j))):0.f);}
+    p.processBlock(signal,midi);
+    for(int j=0;j<block;j++)for(int ch=0;ch<2;ch++){float v=signal.getSample(ch,j);if(!std::isfinite(v)||(!noise&&ch==1&&v!=0))return std::vector<float>{};out[size_t(ch*N+i+j)]=v;}
+   }
+   return out;
+  };
+  for(double sr:{44100.,48000.,96000.,192000.})for(int route=0;route<2;route++)for(bool noise:{false,true}){
+   auto base=render(sr,128,route,false,noise),a=render(sr,64,route,true,noise),b=render(sr,256,route,true,noise);
+   if(base.empty()||a.empty()||b.empty()||a!=b)return 172;
+   constexpr int N=16384;double diff=0;
+   for(int ch=0;ch<2;ch++){for(int i=0;i<=2048;i++)if(a[size_t(ch*N+i)]!=base[size_t(ch*N+i)])return 173;
+    for(int i=8192;i<N;i++){double d=a[size_t(ch*N+i)]-base[size_t(ch*N+i)];diff+=d*d;}}
+   if(diff<1.e-10)return 174;++cases;
+  }
+  std::cout<<cases<<" native rack transition cases, rapid requests, all slots, both routes, noise modes and block independence passed"<<std::endl;return 0;
+ }
  static int fullState(){
   MagnetoProcessor source,restored;
   const auto params=source.getParameters();
@@ -471,6 +496,7 @@ int main(int argc,char** argv){
   if(int code=MagnetoNativeQA::nativeProfileRack())return code;
   if(int code=MagnetoNativeQA::nativeWow())return code;
   if(int code=MagnetoNativeQA::pdcQualification())return code;
+  if(int code=MagnetoNativeQA::modelTransitions())return code;
  if(int code=MagnetoNativeQA::fullState())return code;
  if(int code=MagnetoNativeQA::tenPages(native,processor,dir))return code;
  return MagnetoNativeQA::run(native,processor);
