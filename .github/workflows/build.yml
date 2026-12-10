@@ -113,11 +113,47 @@ jobs:
           ditto "$root/VST3/MAGNETO LEGENDS.vst3" "stage/VST3/MAGNETO LEGENDS.vst3"
           ditto "$root/Standalone/MAGNETO LEGENDS.app" "stage/Standalone/MAGNETO LEGENDS.app"
           cp docs/RELEASE-CANDIDATE.md stage/README.md
-          printf 'version=0.3.0\ncommit=%s\nplatform=macOS-universal\ncommercial_signing=not_performed\nnotarization=not_performed\n' "$GITHUB_SHA" > stage/BUILD.txt
-          ditto -c -k --sequesterRsrc --keepParent stage distribution/MagnetoLegends-0.3.0-macOS-test.zip
+          printf 'version=0.3.1\ncommit=%s\nplatform=macOS-universal\ncommercial_signing=not_performed\nnotarization=not_performed\n' "$GITHUB_SHA" > stage/BUILD.txt
+          ditto -c -k --sequesterRsrc --keepParent stage distribution/MagnetoLegends-0.3.1-macOS-test.zip
           cd distribution
-          shasum -a 256 MagnetoLegends-0.3.0-macOS-test.zip > SHA256SUMS.txt
+          shasum -a 256 MagnetoLegends-0.3.1-macOS-test.zip > SHA256SUMS.txt
           shasum -a 256 -c SHA256SUMS.txt
+      - name: Build and verify macOS test installer
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          bash packaging/macos/build-test-pkg.sh "build/MagnetoLegends_artefacts/Release" distribution 0.3.1
+      - name: Install pkg on CI runner and revalidate AU
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          au="/Library/Audio/Plug-Ins/Components/MAGNETO LEGENDS.component"
+          vst="/Library/Audio/Plug-Ins/VST3/MAGNETO LEGENDS.vst3"
+          # Remove only the test AU copied earlier in this disposable runner.
+          sudo rm -rf "$au"
+          test ! -e "$au"
+          test ! -e "$vst"
+          sudo /usr/sbin/installer -pkg distribution/MagnetoLegends-0.3.1-macOS-test.pkg -target /
+          /usr/sbin/pkgutil --pkg-info com.libertymusicsoftware.magnetolegends.plugins
+          for bundle in "$au" "$vst"; do
+            test -d "$bundle"
+            /usr/bin/codesign --verify --strict "$bundle"
+            exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$bundle/Contents/Info.plist")
+            lipo "$bundle/Contents/MacOS/$exe" -verify_arch arm64 x86_64
+          done
+          cmp "$au/Contents/MacOS/MAGNETO LEGENDS" "build/MagnetoLegends_artefacts/Release/AU/MAGNETO LEGENDS.component/Contents/MacOS/MAGNETO LEGENDS"
+          cmp "$vst/Contents/MacOS/MAGNETO LEGENDS" "build/MagnetoLegends_artefacts/Release/VST3/MAGNETO LEGENDS.vst3/Contents/MacOS/MAGNETO LEGENDS"
+          /usr/bin/killall -TERM AudioComponentRegistrar 2>/dev/null || true
+          found=0
+          for attempt in $(seq 1 12); do
+            /usr/bin/auval -a > au-installed-components.txt 2>&1 || true
+            if grep -E "aufx[[:space:]]+MgLg[[:space:]]+Lbms" au-installed-components.txt; then found=1; break; fi
+            sleep 5
+          done
+          test "$found" = 1
+          /usr/bin/auval -v aufx MgLg Lbms
+          echo "Installed package AU validation succeeded"
       - name: Create unsigned Windows candidate archive
         if: runner.os == 'Windows'
         shell: pwsh
@@ -127,18 +163,18 @@ jobs:
           Copy-Item -LiteralPath "$root/VST3/MAGNETO LEGENDS.vst3" -Destination "stage/VST3" -Recurse
           Copy-Item -LiteralPath "$root/Standalone/MAGNETO LEGENDS.exe" -Destination "stage/Standalone"
           Copy-Item docs/RELEASE-CANDIDATE.md stage/README.md
-          @("version=0.3.0","commit=$env:GITHUB_SHA","platform=Windows-x64","commercial_signing=not_performed") | Set-Content -Encoding utf8 stage/BUILD.txt
-          $archive = "distribution/MagnetoLegends-0.3.0-Windows-x64-test.zip"
+          @("version=0.3.1","commit=$env:GITHUB_SHA","platform=Windows-x64","commercial_signing=not_performed") | Set-Content -Encoding utf8 stage/BUILD.txt
+          $archive = "distribution/MagnetoLegends-0.3.1-Windows-x64-test.zip"
           Compress-Archive -Path stage -DestinationPath $archive -Force
           $hash = (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()
-          "$hash  MagnetoLegends-0.3.0-Windows-x64-test.zip" | Set-Content -Encoding ascii distribution/SHA256SUMS.txt
+          "$hash  MagnetoLegends-0.3.1-Windows-x64-test.zip" | Set-Content -Encoding ascii distribution/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: MagnetoLegends-${{ matrix.name }}-0.3.0-test-distribution
+          name: MagnetoLegends-${{ matrix.name }}-0.3.1-test-distribution
           path: distribution/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: MagnetoLegends-${{ matrix.name }}-0.3.0-candidate
+          name: MagnetoLegends-${{ matrix.name }}-0.3.1-candidate
           path: build/MagnetoLegends_artefacts/Release/
           if-no-files-found: error
