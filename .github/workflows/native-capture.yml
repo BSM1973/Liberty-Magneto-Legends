@@ -21,6 +21,7 @@ jobs:
           test -s "captures/history-1870x1176.png" || exit 1
           for size in 1870x1176 960x600; do test -s "captures/lab-$size.png" || exit 1; done
           test -s "captures/settings-1870x1176.png" || exit 1
+          for wave in 1 2 3 4; do test -s "captures/modulation-wave-$wave.png" || exit 1; done
           for page in routing modulation analyzers presets intelligence; do test -s "captures/$page-1870x1176.png" || exit 1; done
           for page in rack machines lab routing modulation analyzers presets intelligence history settings; do for size in 960x600 1280x800 1366x768 1568x986 1870x1176 1920x1080; do test -s "captures/ten-$page-$size.png" || exit 1; done; done
           for state in before playing stopped; do test -s "captures/eight-$state.png" || exit 1; done

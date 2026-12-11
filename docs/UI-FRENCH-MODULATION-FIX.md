@@ -1,0 +1,3 @@
+# v0.3.2 — UI hotfix
+
+LFO shape selection now refreshes the graph immediately via ComboBox onChange; message-thread timer also detects selection changes, including host automation. The preview uses the same wave() as DSP. No parameter ID or audio processing changed. French UI strings explicitly decoded from UTF-8; non-ASCII string literals use C++17 u8 universal character escapes, including historical data. MSVC UTF-8 source/execution mode enabled. Native QA tests all four preview images without changing page, host parameter shape updates, and representative accent code points. Visual inspection on the user's actual DAW is still required.

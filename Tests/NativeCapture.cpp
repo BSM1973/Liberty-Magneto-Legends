@@ -637,6 +637,38 @@ struct MagnetoNativeQA {
   }
   std::cout<<passed<<" modulation audio cases: neutral routes, audible effect, polarity, block independence passed"<<std::endl;return 0;
  }
+ static int frenchAndWaveforms(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){
+  auto saved=p.parameters.copyState();e.setSize(1280,800);e.tabs[4].onClick();
+  auto expectedSquare=juce::String("Carr")+juce::String::charToString(0xe9);
+  if(e.lfoShape.getItemText(2)!=expectedSquare)return 223;
+  auto accent=juce::String::charToString(0xe9);
+  if(!e.settingsNoise.getButtonText().contains(accent)||!e.listenA.getButtonText().startsWithChar(0xc9)||
+     !e.settingsOversampling.getTitle().contains(accent)||!e.tabs[9].getTooltip().containsChar(0xc9))return 224;
+  auto graph=e.modulationGraphBounds();juce::PNGImageFormat png;
+  std::array<juce::Image,4> images;
+  for(int id=1;id<=4;id++){
+   e.lfoShape.setSelectedId(id,juce::sendNotificationSync);
+   if(e.page!=4||e.modulationPreviewShape!=id-1||p.parameters.getRawParameterValue("mod_shape")->load()!=float(id-1))return 225;
+   images[size_t(id-1)]=e.createComponentSnapshot(graph,true,1.f);
+   if(!images[size_t(id-1)].isValid())return 226;
+   auto file=dir.getChildFile("modulation-wave-"+juce::String(id)+".png");file.deleteFile();juce::FileOutputStream stream(file);
+   if(!stream.openedOk()||!png.writeImageToStream(images[size_t(id-1)],stream))return 227;stream.flush();
+  }
+  for(int i=1;i<4;i++)for(int j=0;j<i;j++){
+   int changed=0;for(int y=0;y<graph.getHeight();y++)for(int x=0;x<graph.getWidth();x++)
+    if(images[size_t(i)].getPixelAt(x,y)!=images[size_t(j)].getPixelAt(x,y))++changed;
+   if(changed<20)return 228;
+  }
+  auto* parameter=p.parameters.getParameter("mod_shape");
+  for(int id:{0,2,1,3}){
+   parameter->setValueNotifyingHost(parameter->convertTo0to1(float(id)));
+   // APVTS updates synchronously on the message thread; timer handles silent UI changes.
+   e.timerCallback();
+   if(e.page!=4||e.modulationPreviewShape!=id||e.lfoShape.getSelectedId()!=id+1)return 229;
+  }
+  p.parameters.replaceState(saved);e.tabs[0].onClick();
+  std::cout<<"Four live modulation waveforms, host shape updates and French Unicode code points passed"<<std::endl;return 0;
+ }
  static int modulation(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){auto saved=p.parameters.copyState();e.tabs[4].onClick();e.lfoShape.setSelectedId(3,juce::sendNotificationSync);if(p.parameters.getRawParameterValue("mod_shape")->load()!=2)return 80;e.lfoKnobs[1].setValue(50,juce::sendNotificationSync);if(std::abs(p.parameters.getRawParameterValue("mod_depth")->load()-50)>.11f)return 81;for(int i=0;i<8;i++){e.lfoMatrix[size_t(i)].setValue(i%2?-50:50,juce::sendNotificationSync);if(std::abs(p.parameters.getRawParameterValue(MagnetoProcessor::slotId(i,"mod_drive"))->load()-(i%2?-50:50))>.11f)return 82;}e.setSize(1870,1176);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("modulation-1870x1176.png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 83;stream.flush();p.parameters.replaceState(saved);e.tabs[0].onClick();return 0;}
  static int route(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){auto saved=p.parameters.copyState();e.tabs[3].onClick();e.routeMode.setSelectedId(2,juce::sendNotificationSync);e.routeGlobal[0].setValue(25,juce::sendNotificationSync);e.routeGlobal[1].setValue(-50,juce::sendNotificationSync);if(std::abs(p.parameters.getRawParameterValue("route_direct")->load()-25)>.11f||std::abs(p.parameters.getRawParameterValue("route_balance")->load()+50)>.11f)return 78;if(p.parameters.getRawParameterValue("master_routing")->load()!=1)return 75;e.routeSlot.setSelectedId(8,juce::sendNotificationSync);e.routeKnobs[0].setValue(45,juce::sendNotificationSync);if(std::abs(p.parameters.getRawParameterValue(MagnetoProcessor::slotId(7,"mix"))->load()-45)>.11f)return 76;e.setSize(1870,1176);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("routing-1870x1176.png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 77;stream.flush();p.parameters.replaceState(saved);e.tabs[0].onClick();return 0;}
  static int run(MagnetoEditor& e,MagnetoProcessor& p){
@@ -754,6 +786,7 @@ int main(int argc,char** argv){
  if(int code=MagnetoNativeQA::route(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::modulationAudio())return code;
  if(int code=MagnetoNativeQA::modulation(native,processor,dir))return code;
+ if(int code=MagnetoNativeQA::frenchAndWaveforms(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::deltaQA())return code;
  if(int code=MagnetoNativeQA::analyzers(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::intelligence(native,processor,dir))return code;

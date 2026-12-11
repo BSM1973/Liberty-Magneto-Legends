@@ -25,14 +25,14 @@ private:
  using Attachment=juce::AudioProcessorValueTreeState::SliderAttachment;
  std::array<std::unique_ptr<Attachment>,4> attachments;
  juce::ComboBox masterRouting;
- juce::TextButton protect{"PROTÉGER"};
+ juce::TextButton protect{juce::String::fromUTF8(u8"PROT\u00c9GER")};
  std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> routingLink;
  std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> protectionLink;
  std::array<float,4> vu{};
  std::array<std::array<float,2>,8> slotVu{};
  struct Card {
   juce::ComboBox machine,speed;
-  juce::TextButton power, menu{"..."}, edit{"Éditer"}, replace{"↔"};
+  juce::TextButton power, menu{"..."}, edit{juce::String::fromUTF8(u8"\u00c9diter")}, replace{juce::String::fromUTF8(u8"\u2194")};
   std::array<juce::Slider,4> controls;
   std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> powerLink;
   std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> modelLink,speedLink;
@@ -75,7 +75,7 @@ private:
  void bindLab();
  void layoutLab();
  void paintLab(juce::Graphics&,juce::Rectangle<int>);
- juce::ToggleButton settingsAnimations{"Animations mécaniques"},settingsProtection{"Protection de sortie"},settingsMagnetic{"DSP magnétique expérimental ×1"},settingsNoise{"Souffle magnétique"},settingsWow{"Wow & Flutter (relance audio)"},settingsPersonality{"Profils mécaniques"};
+ juce::ToggleButton settingsAnimations{juce::String::fromUTF8(u8"Animations m\u00e9caniques")},settingsProtection{"Protection de sortie"},settingsMagnetic{juce::String::fromUTF8(u8"DSP magn\u00e9tique exp\u00e9rimental \u00d71")},settingsNoise{juce::String::fromUTF8(u8"Souffle magn\u00e9tique")},settingsWow{"Wow & Flutter (relance audio)"},settingsPersonality{juce::String::fromUTF8(u8"Profils m\u00e9caniques")};
  juce::Slider settingsWowDepth;
  juce::ComboBox settingsOversampling;
  std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> settingsOversamplingLink;
@@ -83,8 +83,8 @@ private:
  std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> animationLink,settingsProtectionLink,settingsMagneticLink,settingsNoiseLink,settingsWowLink,settingsPersonalityLink;
  void layoutSettings();void paintSettings(juce::Graphics&,juce::Rectangle<int>);
  juce::ComboBox presetLabSlot;
- juce::TextButton captureA{"Capturer A"},captureB{"Capturer B"},listenA{"Écouter A"},listenB{"Écouter B"},variation{"Générer une variation"};
- juce::ToggleButton lockMix{"Verrouiller le mélange"};
+ juce::TextButton captureA{"Capturer A"},captureB{"Capturer B"},listenA{juce::String::fromUTF8(u8"\u00c9couter A")},listenB{juce::String::fromUTF8(u8"\u00c9couter B")},variation{juce::String::fromUTF8(u8"G\u00e9n\u00e9rer une variation")};
+ juce::ToggleButton lockMix{juce::String::fromUTF8(u8"Verrouiller le m\u00e9lange")};
  juce::Slider morph,variationIntensity;
  std::array<float,4> labA{},labB{};
  bool hasLabA=false,hasLabB=false;
@@ -116,6 +116,9 @@ private:
  std::array<std::unique_ptr<Attachment>,2> lfoLinks;
  std::array<std::unique_ptr<Attachment>,8> lfoMatrixLinks;
  std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> lfoShapeLink;
+ int modulationPreviewShape=-1;
+ void refreshModulationPreview();
+ juce::Rectangle<int> modulationGraphBounds() const;
  void layoutModulation();void paintModulation(juce::Graphics&,juce::Rectangle<int>);
  void showSlotMenu(int slot);
  void showSlotEditor(int slot);
