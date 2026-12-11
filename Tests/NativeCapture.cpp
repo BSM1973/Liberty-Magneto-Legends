@@ -581,6 +581,23 @@ struct MagnetoNativeQA {
   for(auto size:{std::pair<int,int>{1870,1176},{960,600}}){e.setSize(size.first,size.second);auto image=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);auto file=dir.getChildFile("lab-"+juce::String(size.first)+"x"+juce::String(size.second)+".png");file.deleteFile();juce::FileOutputStream stream(file);juce::PNGImageFormat png;if(!stream.openedOk()||!png.writeImageToStream(image,stream))return 72;stream.flush();}
   e.page=0;e.showRack();std::cout<<"Tape lab slot attachments and native snapshots passed"<<std::endl;return 0;
  }
+ static int headerPresetNavigation(MagnetoEditor& e,MagnetoProcessor& p){
+  auto saved=p.parameters.copyState();e.presetSearch.clear();e.refreshPresetList();
+  std::vector<int> ids{2,3,4};for(int id=magneto::presets::first;id<=magneto::presets::last;++id)ids.push_back(id);
+  e.preset.setSelectedId(1,juce::dontSendNotification);
+  auto verify=[&](int id){if(e.preset.getSelectedId()!=id)return false;
+   if(id>=magneto::presets::first){auto x=magneto::presets::entry(id-magneto::presets::first);return p.parameters.getRawParameterValue(MagnetoProcessor::slotId(0,"model"))->load()==float(x.model)&&std::abs(p.parameters.getRawParameterValue(MagnetoProcessor::slotId(0,"drive"))->load()-x.drive)<.11f;}
+   return true;};
+  for(int id:ids){e.nextPreset.onClick();if(!verify(id)){std::cerr<<"Header next failed at "<<id<<std::endl;return 243;}}
+  e.nextPreset.onClick();if(!verify(ids.front()))return 244;
+  for(auto it=ids.rbegin();it!=ids.rend();++it){e.prevPreset.onClick();if(!verify(*it)){std::cerr<<"Header previous failed at "<<*it<<std::endl;return 245;}}
+  e.prevPreset.onClick();if(!verify(ids.back()))return 246;
+  e.presetSearch.setText("Swiss Studio 800",false);e.refreshPresetList();e.preset.setSelectedId(magneto::presets::first,juce::dontSendNotification);
+  for(int i=1;i<5;i++){e.nextPreset.onClick();if(!verify(magneto::presets::first+i))return 247;}
+  e.nextPreset.onClick();if(!verify(magneto::presets::first))return 248;
+  e.presetSearch.clear();e.refreshPresetList();p.parameters.replaceState(saved);e.preset.setSelectedId(1,juce::dontSendNotification);
+  std::cout<<"Header preset arrows: 403 presets both directions, wrap and filtered navigation passed"<<std::endl;return 0;
+ }
  static int factoryBank(MagnetoEditor& e,MagnetoProcessor& p){
   auto saved=p.parameters.copyState();e.presetSearch.clear();e.refreshPresetList();if(e.preset.getNumItems()!=405)return 120;
   for(int i=0;i<magneto::presets::count;i++){
@@ -800,6 +817,7 @@ int main(int argc,char** argv){
  if(int code=MagnetoNativeQA::catalog(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::lab(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::factoryBank(native,processor))return code;
+ if(int code=MagnetoNativeQA::headerPresetNavigation(native,processor))return code;
  if(int code=MagnetoNativeQA::presets(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::settings(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::route(native,processor,dir))return code;

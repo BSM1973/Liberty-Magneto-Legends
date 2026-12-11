@@ -170,6 +170,7 @@ private:
  juce::TextButton prevPreset{"<"},nextPreset{">"},savePreset{"Sauver"},ab{"A / B"},copyAB{"Copier"};
  juce::ValueTree snapshotA,snapshotB;
  bool bankB=false;
+ void stepPreset(int direction);
  void loadPreset(int index);
  void saveUserPreset();
  void loadUserPreset();

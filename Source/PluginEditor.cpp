@@ -75,8 +75,8 @@ MagnetoEditor::MagnetoEditor(MagnetoProcessor&p):AudioProcessorEditor(p),process
  active.getProperties().set("statusLight",true);active.setClickingTogglesState(true);activeLink=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.parameters,"master_active",active);
  for(auto*b:{&searchPreset,&favourite,&undo,&redo,&active})addAndMakeVisible(*b);
  preset.onChange=[this]{int id=preset.getSelectedId();if(id>1){checkpoint();loadPreset(id);}favourite.getProperties().set("isFavourite",id>=2&&id<=magneto::presets::last&&favourites[size_t(id)]);favourite.repaint();};
- prevPreset.onClick=[this]{int i=preset.getSelectedItemIndex();if(i>0)preset.setSelectedItemIndex(i-1);};
- nextPreset.onClick=[this]{int i=preset.getSelectedItemIndex();if(i+1<preset.getNumItems())preset.setSelectedItemIndex(i+1);};
+ prevPreset.onClick=[this]{stepPreset(-1);};
+ nextPreset.onClick=[this]{stepPreset(1);};
  savePreset.onClick=[this]{openBrowser(true);browserName.grabKeyboardFocus();};
  snapshotA=p.parameters.copyState();snapshotB=snapshotA.createCopy();
  ab.setButtonText("A / B | A");
@@ -246,6 +246,18 @@ void MagnetoEditor::loadUserPreset(){
  auto xml=juce::XmlDocument::parse(userPresetFile());
  if(xml&&xml->hasTagName(processor.parameters.state.getType().toString()))processor.parameters.replaceState(juce::ValueTree::fromXml(*xml));
  else {preset.setSelectedId(1,juce::dontSendNotification);juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon,"MAGNETO LEGENDS",juce::String::fromUTF8(u8"Aucun pr\u00e9r\u00e9glage utilisateur valide."));}
+}
+void MagnetoEditor::stepPreset(int direction){
+ // Manual and legacy UserPreset.xml are not sequential factory presets.
+ // Retain explicit access to both through the selector/browser.
+ std::vector<int> ids;
+ for(int i=0;i<preset.getNumItems();++i){int id=preset.getItemId(i);if((id>=2&&id<=4)||(id>=magneto::presets::first&&id<=magneto::presets::last))ids.push_back(id);}
+ if(ids.empty())return;
+ auto it=std::find(ids.begin(),ids.end(),preset.getSelectedId());
+ const int count=int(ids.size());
+ const int index=it==ids.end()?(direction<0?count-1:0):(int(it-ids.begin())+(direction<0?-1:1)+count)%count;
+ const int id=ids[size_t(index)];if(id==preset.getSelectedId())return;
+ preset.setSelectedId(id,juce::sendNotificationSync);
 }
 void MagnetoEditor::loadPreset(int id){
  if(id>=magneto::presets::first&&id<=magneto::presets::last){
