@@ -61,9 +61,14 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print AudioComponents:0:type' "$plist")" = aufx
           test "$(/usr/libexec/PlistBuddy -c 'Print AudioComponents:0:subtype' "$plist")" = MgLg
           test "$(/usr/libexec/PlistBuddy -c 'Print AudioComponents:0:manufacturer' "$plist")" = Lbms
+          # JUCE generates VST3 moduleinfo.json after its initial ad-hoc signing.
+          # Re-seal the completed bundles before archiving or packaging.
           # Local CI signing only; not a Developer ID signature or notarization.
-          /usr/bin/codesign --force --sign - "$au"
-          /usr/bin/codesign --verify --strict --verbose=2 "$au"
+          test -s "$vst/Contents/Resources/moduleinfo.json"
+          for bundle in "$au" "$vst" "$app"; do
+            /usr/bin/codesign --force --sign - "$bundle"
+            /usr/bin/codesign --verify --strict --verbose=4 "$bundle"
+          done
           # Use the system component directory on the ephemeral runner.
           target="/Library/Audio/Plug-Ins/Components/MAGNETO LEGENDS.component"
           sudo mkdir -p "/Library/Audio/Plug-Ins/Components"
