@@ -9,7 +9,7 @@
 class MagnetoEditor final : public juce::AudioProcessorEditor, private juce::Timer, private juce::ScrollBar::Listener, private juce::ListBoxModel {
 public:
  explicit MagnetoEditor(MagnetoProcessor&);
- ~MagnetoEditor() override {stopTimer();if(slotEditorCallout)slotEditorCallout->exitModalState(0);slotEditorCallout.reset();slotEditorContent.reset();setLookAndFeel(nullptr);}
+ ~MagnetoEditor() override {stopTimer();browserList.setModel(nullptr);if(slotEditorCallout)slotEditorCallout->exitModalState(0);slotEditorCallout.reset();slotEditorContent.reset();setLookAndFeel(nullptr);}
  void paint(juce::Graphics&) override;
  void resized() override;
  void mouseWheelMove(const juce::MouseEvent&,const juce::MouseWheelDetails&) override;
@@ -148,10 +148,10 @@ private:
  juce::TextEditor browserSearch,browserName,browserTags;
  juce::Label browserTitle,browserCount,browserStatus;
  juce::TextButton browserClose,browserLoad,browserFavourite,browserSave;
- juce::ListBox browserList{"Preset browser",this};
  juce::File browserDirectory;
  std::vector<BrowserEntry> browserEntries;
  juce::StringArray browserTagKeys;
+ juce::ListBox browserList{"Preset browser",nullptr};
  void initBrowser();
  void layoutBrowser();
  void openBrowser(bool open);
