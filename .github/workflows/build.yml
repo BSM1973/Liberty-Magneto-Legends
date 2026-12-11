@@ -118,16 +118,16 @@ jobs:
           ditto "$root/VST3/MAGNETO LEGENDS.vst3" "stage/VST3/MAGNETO LEGENDS.vst3"
           ditto "$root/Standalone/MAGNETO LEGENDS.app" "stage/Standalone/MAGNETO LEGENDS.app"
           cp docs/RELEASE-CANDIDATE.md stage/README.md
-          printf 'version=0.3.1\ncommit=%s\nplatform=macOS-universal\ncommercial_signing=not_performed\nnotarization=not_performed\n' "$GITHUB_SHA" > stage/BUILD.txt
-          ditto -c -k --sequesterRsrc --keepParent stage distribution/MagnetoLegends-0.3.1-macOS-test.zip
+          printf 'version=0.3.2\ncommit=%s\nplatform=macOS-universal\ncommercial_signing=not_performed\nnotarization=not_performed\n' "$GITHUB_SHA" > stage/BUILD.txt
+          ditto -c -k --sequesterRsrc --keepParent stage distribution/MagnetoLegends-0.3.2-macOS-test.zip
           cd distribution
-          shasum -a 256 MagnetoLegends-0.3.1-macOS-test.zip > SHA256SUMS.txt
+          shasum -a 256 MagnetoLegends-0.3.2-macOS-test.zip > SHA256SUMS.txt
           shasum -a 256 -c SHA256SUMS.txt
       - name: Build and verify macOS test installer
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          bash packaging/macos/build-test-pkg.sh "build/MagnetoLegends_artefacts/Release" distribution 0.3.1
+          bash packaging/macos/build-test-pkg.sh "build/MagnetoLegends_artefacts/Release" distribution 0.3.2
       - name: Install pkg on CI runner and revalidate AU
         if: runner.os == 'macOS'
         shell: bash
@@ -139,7 +139,7 @@ jobs:
           sudo rm -rf "$au"
           test ! -e "$au"
           test ! -e "$vst"
-          sudo /usr/sbin/installer -pkg distribution/MagnetoLegends-0.3.1-macOS-test.pkg -target /
+          sudo /usr/sbin/installer -pkg distribution/MagnetoLegends-0.3.2-macOS-test.pkg -target /
           /usr/sbin/pkgutil --pkg-info com.libertymusicsoftware.magnetolegends.plugins
           for bundle in "$au" "$vst"; do
             test -d "$bundle"
@@ -168,18 +168,28 @@ jobs:
           Copy-Item -LiteralPath "$root/VST3/MAGNETO LEGENDS.vst3" -Destination "stage/VST3" -Recurse
           Copy-Item -LiteralPath "$root/Standalone/MAGNETO LEGENDS.exe" -Destination "stage/Standalone"
           Copy-Item docs/RELEASE-CANDIDATE.md stage/README.md
-          @("version=0.3.1","commit=$env:GITHUB_SHA","platform=Windows-x64","commercial_signing=not_performed") | Set-Content -Encoding utf8 stage/BUILD.txt
-          $archive = "distribution/MagnetoLegends-0.3.1-Windows-x64-test.zip"
+          @("version=0.3.2","commit=$env:GITHUB_SHA","platform=Windows-x64","commercial_signing=not_performed") | Set-Content -Encoding utf8 stage/BUILD.txt
+          $archive = "distribution/MagnetoLegends-0.3.2-Windows-x64-test.zip"
           Compress-Archive -Path stage -DestinationPath $archive -Force
           $hash = (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()
-          "$hash  MagnetoLegends-0.3.1-Windows-x64-test.zip" | Set-Content -Encoding ascii distribution/SHA256SUMS.txt
+          "$hash  MagnetoLegends-0.3.2-Windows-x64-test.zip" | Set-Content -Encoding ascii distribution/SHA256SUMS.txt
+      - name: Build and verify Windows x64 test installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & ./packaging/windows/build-test-installer.ps1 -SourceDir "build/MagnetoLegends_artefacts/Release" -OutputDir distribution -Version 0.3.2
+      - name: Test Windows installer and uninstaller
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & ./packaging/windows/test-installer.ps1 -SourceDir "build/MagnetoLegends_artefacts/Release" -InstallerPath "distribution/MagnetoLegends-0.3.2-Windows-x64-test.exe"
       - uses: actions/upload-artifact@v4
         with:
-          name: MagnetoLegends-${{ matrix.name }}-0.3.1-test-distribution
+          name: MagnetoLegends-${{ matrix.name }}-0.3.2-test-distribution
           path: distribution/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: MagnetoLegends-${{ matrix.name }}-0.3.1-candidate
+          name: MagnetoLegends-${{ matrix.name }}-0.3.2-candidate
           path: build/MagnetoLegends_artefacts/Release/
           if-no-files-found: error

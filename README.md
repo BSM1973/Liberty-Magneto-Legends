@@ -3,10 +3,10 @@ Liberty Music Software — Vintage Soul. Modern Power.
 
 Native audio effect in development: 80 model profiles, 400 factory preset entries, eight rack slots, ten pages, animated transports, modulation, routing, spectrum and master processing.
 
-## Current milestone: 0.3.1 — macOS INSTALLER CANDIDATE (INTERNAL TEST)
+## Current milestone: 0.3.2 — CROSS-PLATFORM INSTALLER CANDIDATE (INTERNAL TEST)
 Consolidates the CI-validated 0.2.10.10.6.1 candidate into main. The experimental magnetic engine is opt-in, with 1x–16x oversampling, model crossfades, profile hiss, mechanical personality and latency-aligned transport. The model recipes are creative approximations, not measured hardware emulations. High factors are not certified for real-time operation. The default legacy path is retained.
 
-**Not a commercial release or a real-time master approval.** The functional endurance suite passed, but callback deadline overruns remain in hosted CI. Native DAW listening, real hardware timing, host PDC verification, and commercial signing are still required. CI now generates checksummed test distribution archives and a macOS AU/VST3 installer candidate. The installer is not Developer ID signed or notarized. See [release readiness](docs/RELEASE-CANDIDATE.md). See [consolidation status](docs/CONSOLIDATED-CANDIDATE.md) and [listening protocol](docs/ACOUSTIC-EVALUATION.md).
+**Not a commercial release or a real-time master approval.** The functional endurance suite passed, but callback deadline overruns remain in hosted CI. Native DAW listening, real hardware timing, host PDC verification, and commercial signing are still required. CI now generates checksummed test distribution archives and macOS AU/VST3 and Windows x64 VST3 installer candidates. They are not commercially signed or notarized. See [release readiness](docs/RELEASE-CANDIDATE.md). See [consolidation status](docs/CONSOLIDATED-CANDIDATE.md) and [listening protocol](docs/ACOUSTIC-EVALUATION.md).
 
 ## Build
 CMake 3.22+, Git and a native C++ toolchain. On macOS use Xcode; Windows uses Visual Studio 2022.
