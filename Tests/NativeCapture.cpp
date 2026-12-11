@@ -639,15 +639,16 @@ struct MagnetoNativeQA {
  }
  static int browserAndLanguage(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){
   auto saved=p.parameters.copyState();auto original=e.browserDirectory;
-  juce::TemporaryFile temp;auto folder=temp.getFile().withFileExtension("").getSiblingFile("magneto-browser-qa-"+juce::Uuid().toString());e.browserDirectory=folder;
+  auto folder=dir.getChildFile("browser-test-"+juce::Uuid().toString());e.browserDirectory=folder;
   e.openBrowser(true);e.browserSource.setSelectedId(2,juce::sendNotificationSync);if(e.getNumRows()!=400)return 230;
   e.browserCategory.setSelectedId(2,juce::sendNotificationSync);if(e.getNumRows()!=40)return 231;
   e.browserTag.setSelectedId(2,juce::sendNotificationSync);if(e.getNumRows()!=8)return 232;
-  e.browserSearch.setText("Swiss Studio 800",true);if(e.getNumRows()!=1)return 233;
+  e.browserSearch.setText("Swiss Studio 800",true);e.refreshBrowser();if(e.getNumRows()!=1)return 233;
   e.browserSearch.clear();e.browserCategory.setSelectedId(1,juce::dontSendNotification);e.browserTag.setSelectedId(1,juce::dontSendNotification);
   e.browserName.setText("QA preset 1");e.browserTags.setText("Warm, drums");if(!e.saveNamedPreset())return 234;
   e.browserName.setText("QA preset 2");e.browserTags.setText("Texture");if(!e.saveNamedPreset())return 235;
   e.browserSource.setSelectedId(3,juce::sendNotificationSync);if(e.getNumRows()!=2)return 236;
+  int custom=e.browserTagKeys.indexOf("drums",true);if(custom<5)return 241;e.browserTag.setSelectedId(custom+2,juce::sendNotificationSync);if(e.getNumRows()!=1)return 242;e.browserTag.setSelectedId(1,juce::sendNotificationSync);
   e.browserList.selectRow(0);e.toggleBrowserFavourite();e.browserSource.setSelectedId(4,juce::sendNotificationSync);bool found=false;for(auto& row:e.browserEntries)if(row.id==0&&row.fav)found=true;if(!found)return 237;
   e.browserSource.setSelectedId(3,juce::sendNotificationSync);e.browserList.selectRow(0);e.loadBrowserSelection();
   e.applyLanguage(true,false);if(e.lfoShape.getItemText(2)!="Square"||e.tabs[9].getTooltip()!="SETTINGS"||e.browserClose.getButtonText()!="Close")return 238;

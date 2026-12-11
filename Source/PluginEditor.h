@@ -151,6 +151,7 @@ private:
  juce::ListBox browserList{"Preset browser",this};
  juce::File browserDirectory;
  std::vector<BrowserEntry> browserEntries;
+ juce::StringArray browserTagKeys;
  void initBrowser();
  void layoutBrowser();
  void openBrowser(bool open);
