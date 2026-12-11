@@ -1,4 +1,4 @@
-# MAGNETO LEGENDS 0.3.2 — internal release candidate
+# MAGNETO LEGENDS 0.3.3 — internal release candidate
 
 Liberty Music Software. This is a private evaluation build, not a commercial release. No Developer ID or Authenticode signature or Apple notarization is asserted. Do not distribute to customers before the remaining release gates are satisfied.
 

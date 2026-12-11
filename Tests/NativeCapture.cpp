@@ -637,6 +637,24 @@ struct MagnetoNativeQA {
   }
   std::cout<<passed<<" modulation audio cases: neutral routes, audible effect, polarity, block independence passed"<<std::endl;return 0;
  }
+ static int browserAndLanguage(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){
+  auto saved=p.parameters.copyState();auto original=e.browserDirectory;
+  juce::TemporaryFile temp;auto folder=temp.getFile().withFileExtension("").getSiblingFile("magneto-browser-qa-"+juce::Uuid().toString());e.browserDirectory=folder;
+  e.openBrowser(true);e.browserSource.setSelectedId(2,juce::sendNotificationSync);if(e.getNumRows()!=400)return 230;
+  e.browserCategory.setSelectedId(2,juce::sendNotificationSync);if(e.getNumRows()!=40)return 231;
+  e.browserTag.setSelectedId(2,juce::sendNotificationSync);if(e.getNumRows()!=8)return 232;
+  e.browserSearch.setText("Swiss Studio 800",true);if(e.getNumRows()!=1)return 233;
+  e.browserSearch.clear();e.browserCategory.setSelectedId(1,juce::dontSendNotification);e.browserTag.setSelectedId(1,juce::dontSendNotification);
+  e.browserName.setText("QA preset 1");e.browserTags.setText("Warm, drums");if(!e.saveNamedPreset())return 234;
+  e.browserName.setText("QA preset 2");e.browserTags.setText("Texture");if(!e.saveNamedPreset())return 235;
+  e.browserSource.setSelectedId(3,juce::sendNotificationSync);if(e.getNumRows()!=2)return 236;
+  e.browserList.selectRow(0);e.toggleBrowserFavourite();e.browserSource.setSelectedId(4,juce::sendNotificationSync);bool found=false;for(auto& row:e.browserEntries)if(row.id==0&&row.fav)found=true;if(!found)return 237;
+  e.browserSource.setSelectedId(3,juce::sendNotificationSync);e.browserList.selectRow(0);e.loadBrowserSelection();
+  e.applyLanguage(true,false);if(e.lfoShape.getItemText(2)!="Square"||e.tabs[9].getTooltip()!="SETTINGS"||e.browserClose.getButtonText()!="Close")return 238;
+  e.applyLanguage(false,false);if(e.lfoShape.getItemText(2)!=juce::String("Carr")+juce::String::charToString(0xe9)||e.browserClose.getButtonText()!="Fermer")return 239;
+  e.setSize(1280,800);e.openBrowser(true);auto im=e.createComponentSnapshot(e.getLocalBounds(),true,1.f);juce::PNGImageFormat png;auto file=dir.getChildFile("preset-browser-1280x800.png");file.deleteFile();juce::FileOutputStream stream(file);if(!stream.openedOk()||!png.writeImageToStream(im,stream))return 240;stream.flush();
+  e.openBrowser(false);folder.deleteRecursively();e.browserDirectory=original;p.parameters.replaceState(saved);e.tabs[0].onClick();return 0;
+ }
  static int frenchAndWaveforms(MagnetoEditor& e,MagnetoProcessor& p,juce::File dir){
   auto saved=p.parameters.copyState();e.setSize(1280,800);e.tabs[4].onClick();
   auto expectedSquare=juce::String("Carr")+juce::String::charToString(0xe9);
@@ -787,6 +805,7 @@ int main(int argc,char** argv){
  if(int code=MagnetoNativeQA::modulationAudio())return code;
  if(int code=MagnetoNativeQA::modulation(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::frenchAndWaveforms(native,processor,dir))return code;
+ if(int code=MagnetoNativeQA::browserAndLanguage(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::deltaQA())return code;
  if(int code=MagnetoNativeQA::analyzers(native,processor,dir))return code;
  if(int code=MagnetoNativeQA::intelligence(native,processor,dir))return code;

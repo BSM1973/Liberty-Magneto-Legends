@@ -6,7 +6,7 @@
 #include "Rack/VisualProfile.h"
 #include "Rack/History.h"
 #include "Analysis/Advisor.h"
-class MagnetoEditor final : public juce::AudioProcessorEditor, private juce::Timer, private juce::ScrollBar::Listener {
+class MagnetoEditor final : public juce::AudioProcessorEditor, private juce::Timer, private juce::ScrollBar::Listener, private juce::ListBoxModel {
 public:
  explicit MagnetoEditor(MagnetoProcessor&);
  ~MagnetoEditor() override {stopTimer();if(slotEditorCallout)slotEditorCallout->exitModalState(0);slotEditorCallout.reset();slotEditorContent.reset();setLookAndFeel(nullptr);}
@@ -81,6 +81,10 @@ private:
  std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> settingsOversamplingLink;
  std::unique_ptr<Attachment> settingsWowDepthLink;
  std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> animationLink,settingsProtectionLink,settingsMagneticLink,settingsNoiseLink,settingsWowLink,settingsPersonalityLink;
+ juce::ComboBox languageChoice;
+ bool english=false;
+ juce::String tr(const char* fr,const char* en) const {return juce::String::fromUTF8(english?en:fr);}
+ void applyLanguage(bool useEnglish,bool persist);
  void layoutSettings();void paintSettings(juce::Graphics&,juce::Rectangle<int>);
  juce::ComboBox presetLabSlot;
  juce::TextButton captureA{"Capturer A"},captureB{"Capturer B"},listenA{juce::String::fromUTF8(u8"\u00c9couter A")},listenB{juce::String::fromUTF8(u8"\u00c9couter B")},variation{juce::String::fromUTF8(u8"G\u00e9n\u00e9rer une variation")};
@@ -136,6 +140,30 @@ private:
  void checkpoint();
  void restoreHistory(bool forward);
  void refreshPresetList();
+ struct BrowserPanel final : juce::Component {
+  void paint(juce::Graphics& g) override {g.fillAll(juce::Colour(0xff101b2d));g.setColour(juce::Colour(0xffc9a45c));g.drawRect(getLocalBounds(),1);}
+ } browserPanel;
+ struct BrowserEntry {int id=0,category=0;juce::String name,tags;juce::File file;bool fav=false;};
+ juce::ComboBox browserSource,browserCategory,browserTag;
+ juce::TextEditor browserSearch,browserName,browserTags;
+ juce::Label browserTitle,browserCount,browserStatus;
+ juce::TextButton browserClose,browserLoad,browserFavourite,browserSave;
+ juce::ListBox browserList{"Preset browser",this};
+ juce::File browserDirectory;
+ std::vector<BrowserEntry> browserEntries;
+ void initBrowser();
+ void layoutBrowser();
+ void openBrowser(bool open);
+ void refreshBrowser();
+ void translateBrowser();
+ void loadBrowserSelection();
+ void toggleBrowserFavourite();
+ bool saveNamedPreset();
+ int getNumRows() override {return int(browserEntries.size());}
+ void paintListBoxItem(int,juce::Graphics&,int,int,bool) override;
+ void listBoxItemDoubleClicked(int,const juce::MouseEvent&) override {loadBrowserSelection();}
+ void returnKeyPressed(int) override {loadBrowserSelection();}
+ void selectedRowsChanged(int) override;
  void readFavourites();
  void saveFavourites();
  juce::TextButton prevPreset{"<"},nextPreset{">"},savePreset{"Sauver"},ab{"A / B"},copyAB{"Copier"};
